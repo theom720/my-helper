@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Helper — Lost-Phone Recovery Console (Demo)</title>
+  <meta name="description" content="Browser-only demo of 'My Helper', an SMS-driven lost-phone recovery app. Simulated only." />
+  <link rel="stylesheet" href="css/styles.css" />
+</head>
+<body>
+  <!-- Global simulation banner (shown everywhere) -->
+  <div class="sim-banner" role="note">
+    Simulated — no real SMS, GPS, MySQL, or authentication; data is stored only in this browser (localStorage).
+  </div>
+
+  <header class="masthead">
+    <div class="brand">
+      <span class="brand-mark" aria-hidden="true">◎</span>
+      <div>
+        <h1>MY&nbsp;HELPER</h1>
+        <p class="tagline">Lost-phone recovery over SMS · no internet required</p>
+      </div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button class="tab active" role="tab" aria-selected="true" data-tab="panel-setup">Setup &amp; permissions</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="panel-console">Recovery console</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="panel-history">History &amp; privacy</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="panel-guide">Demo guide</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- ============ SETUP ============ -->
+    <section id="panel-setup" class="panel active" role="tabpanel" aria-label="Setup and permissions">
+      <div class="card">
+        <h2>First-run setup</h2>
+        <p class="muted">
+          My Helper is installed and configured <b>before</b> the phone is lost.
+          This screen establishes that: grant permissions, set a strong password,
+          register the owner phone, and pick which features are enabled.
+        </p>
+
+        <form id="setup-form" novalidate>
+          <div class="grid-2">
+            <label>Owner name
+              <input id="setup-name" type="text" value="Jamie Rivera" autocomplete="off" />
+            </label>
+            <label>Owner phone number
+              <input id="setup-phone" type="text" value="+1-813-555-0147" autocomplete="off" />
+            </label>
+          </div>
+
+          <label>Strong password
+            <input id="setup-password" type="text" value="Helper@2026" autocomplete="off"
+                   aria-describedby="pw-hint" />
+          </label>
+          <p id="pw-hint" class="hint"></p>
+
+          <fieldset>
+            <legend>Permissions (simulated grants)</legend>
+            <label class="switch"><input id="perm-location" type="checkbox" checked /> Location</label>
+            <label class="switch"><input id="perm-ringer" type="checkbox" checked /> Ringer</label>
+            <label class="switch"><input id="perm-lock" type="checkbox" checked /> Lock</label>
+            <label class="switch"><input id="perm-contacts" type="checkbox" checked /> Contacts</label>
+          </fieldset>
+
+          <fieldset>
+            <legend>Enabled features</legend>
+            <label class="switch"><input id="feat-locate" type="checkbox" checked /> Locate</label>
+            <label class="switch"><input id="feat-sound" type="checkbox" checked /> Sound on</label>
+            <label class="switch"><input id="feat-lock" type="checkbox" checked /> Lock</label>
+            <label class="switch"><input id="feat-contact" type="checkbox" checked /> Contact lookup</label>
+          </fieldset>
+
+          <ul id="setup-errors" class="errors" aria-live="polite"></ul>
+          <button type="submit" class="btn primary">Save setup</button>
+          <p id="setup-done" class="reply" aria-live="polite"></p>
+        </form>
+      </div>
+    </section>
+
+    <!-- ============ RECOVERY CONSOLE ============ -->
+    <section id="panel-console" class="panel" role="tabpanel" aria-label="Recovery console">
+      <div class="console">
+        <!-- LEFT: borrowed phone SMS sender -->
+        <div class="card borrowed">
+          <h2>Borrowed phone <span class="pill">SMS sender</span></h2>
+          <p class="muted">Text a command to the lost phone from any other phone.</p>
+          <form id="sms-form">
+            <label>From number
+              <input id="from-number" type="text" value="+1-813-555-0170" autocomplete="off" />
+            </label>
+            <label>Owner password
+              <input id="password" type="text" placeholder="e.g. Helper@2026" autocomplete="off" />
+            </label>
+            <label>Command
+              <input id="command" type="text" placeholder="LOCATE  ·  SOUND ON  ·  LOCK  ·  CONTACT Taylor" autocomplete="off" />
+            </label>
+            <div class="quick-row" aria-label="Quick commands">
+              <button type="button" class="quick" data-cmd="LOCATE">LOCATE</button>
+              <button type="button" class="quick" data-cmd="SOUND ON">SOUND ON</button>
+              <button type="button" class="quick" data-cmd="LOCK">LOCK</button>
+              <button type="button" class="quick" data-cmd="CONTACT Taylor">CONTACT Taylor</button>
+              <button type="button" class="quick" data-cmd="CONTACT Sam">CONTACT Sam</button>
+            </div>
+            <button type="submit" class="btn primary">Send SMS</button>
+          </form>
+          <p id="reply" class="reply" aria-live="polite"></p>
+          <p class="cap-note">Daily cap: <span id="cap-status">0 / 3 commands used today</span></p>
+        </div>
+
+        <!-- RIGHT: target phone live preview -->
+        <div class="card target">
+          <h2>Target phone <span class="pill">live preview</span></h2>
+          <div class="phone">
+            <div id="dev-screen" class="phone-screen">
+              <div class="phone-status">
+                <span>My&nbsp;Helper</span>
+                <button id="power-toggle" type="button" class="power" title="Toggle power (demo control)">⏻</button>
+              </div>
+              <dl class="dev-state">
+                <div><dt>Power</dt><dd id="dev-power" class="val good">ON</dd></div>
+                <div><dt>Lock</dt><dd id="dev-lock" class="val good">UNLOCKED</dd></div>
+                <div><dt>Sound</dt><dd id="dev-sound" class="val">SILENT</dd></div>
+                <div class="loc"><dt>Location</dt><dd id="dev-loc">—</dd></div>
+              </dl>
+              <form id="unlock-form" class="unlock" style="display:none">
+                <label class="sr-only" for="pin-input">Unlock PIN</label>
+                <input id="pin-input" type="text" inputmode="numeric" placeholder="Enter PIN to unlock" />
+                <button type="submit" class="btn">Unlock</button>
+              </form>
+            </div>
+          </div>
+          <p class="muted small">The power button is a demo control so you can test
+            "phone off" behavior (LOCATE returns last-known; LOCK / SOUND ON cannot complete).</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ HISTORY & PRIVACY ============ -->
+    <section id="panel-history" class="panel" role="tabpanel" aria-label="History and privacy">
+      <div class="grid-logs">
+        <div class="card">
+          <h2>Activity log</h2>
+          <p class="muted small">Authenticated commands and their outcomes.</p>
+          <ul id="activity-log" class="log"></ul>
+        </div>
+        <div class="card">
+          <h2>Failed attempts</h2>
+          <p class="muted small">Every wrong / missing password or blocked request, timestamped.</p>
+          <ul id="failed-log" class="log"></ul>
+        </div>
+        <div class="card">
+          <h2>Received SMS</h2>
+          <p class="muted small">Every inbound text the device stored.</p>
+          <ul id="sms-log" class="log"></ul>
+        </div>
+      </div>
+      <div class="card privacy">
+        <h2>Privacy &amp; demo controls</h2>
+        <p class="muted">There is <b>no data-retention or expiry control</b> — messages and
+          logs are never auto-deleted (per the interview requirement). The only
+          control is a manual reset to the default seed data.</p>
+        <div class="btn-row">
+          <button id="reset-cap" type="button" class="btn">Reset daily count</button>
+          <button id="reset-demo" type="button" class="btn danger">Reset demo (restore seed data)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ DEMO GUIDE ============ -->
+    <section id="panel-guide" class="panel" role="tabpanel" aria-label="Demo guide">
+      <div class="card">
+        <h2>How to try it</h2>
+        <ol class="steps">
+          <li>Open the <b>Recovery console</b> tab.</li>
+          <li>Enter the demo password and a command, then <b>Send SMS</b>.</li>
+          <li>Watch the <b>Target phone</b> preview and the <b>History</b> tab update.</li>
+          <li>Try a wrong password — you get a generic reply, but it is logged under Failed attempts.</li>
+          <li>Use the phone <b>power button</b> to test "phone off" behavior.</li>
+        </ol>
+
+        <h3>Demo credentials <span class="pill warn">fake — safe to show</span></h3>
+        <table class="data">
+          <tr><th>Owner password</th><td><code>Helper@2026</code></td></tr>
+          <tr><th>Device unlock PIN</th><td><code>2468</code></td></tr>
+          <tr><th>Owner phone</th><td><code>+1-813-555-0147</code></td></tr>
+          <tr><th>Seeded last-known location</th><td>USF Library, Tampa, FL</td></tr>
+        </table>
+
+        <h3>Commands</h3>
+        <p class="muted small">SMS format: <code>&lt;password&gt; &lt;COMMAND&gt; [arg]</code> — keyword is case-insensitive, password must match exactly.</p>
+        <table class="data">
+          <tr><th>LOCATE</th><td>Live location if the phone is on; last-known location if it is off.</td></tr>
+          <tr><th>SOUND ON</th><td>Ends silent mode and sets the ringer to normal (needs phone on).</td></tr>
+          <tr><th>LOCK</th><td>Locks the device; the existing PIN unlocks it (needs phone on).</td></tr>
+          <tr><th>CONTACT &lt;name&gt;</th><td>Returns matching number(s); lists all if several match; says so if none.</td></tr>
+        </table>
+
+        <h3>Sample contacts</h3>
+        <table class="data">
+          <tr><th>Taylor</th><td>+1-813-555-0101</td></tr>
+          <tr><th>Alex</th><td>+1-813-555-0102</td></tr>
+          <tr><th>Jordan</th><td>+1-813-555-0103</td></tr>
+          <tr><th>Sam (two entries)</th><td>+1-813-555-0104 · +1-727-555-0199 — demonstrates multiple-match handling</td></tr>
+        </table>
+
+        <h3>Behavior to notice</h3>
+        <ul class="bullets">
+          <li>Every command must carry the password — wrong/missing gives a generic, non-committal reply (never confirms what was wrong) and is logged.</li>
+          <li>Maximum 3 commands per day; the 4th is refused. "Reset daily count" clears it.</li>
+          <li>Valid-but-impossible requests (LOCK / SOUND ON while off) tell you why they could not complete.</li>
+        </ul>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <span>My Helper · ISM3113 Systems Analysis &amp; Design demo · built with vanilla HTML/CSS/JS</span>
+  </footer>
+
+  <script src="js/data.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
