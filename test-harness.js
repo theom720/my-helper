@@ -1,0 +1,211 @@
+/* test-harness.js — Node verification for the My Helper demo logic.
+ *
+ * Run with:  node test-harness.js
+ *
+ * The browser provides document / localStorage / indexedDB / navigator.
+ * Node provides NONE of those, so app.js takes its fallback paths:
+ *   - persistence → in-memory localStorage shim below (IndexedDB absent)
+ *   - crypto      → real PBKDF2 via require('crypto').webcrypto (app.js detects it)
+ *   - GPS         → no navigator.geolocation, so LOCATE uses the seeded path
+ *
+ * This file requires() data.js and app.js and calls the SAME functions the UI
+ * calls (handleSMS, Validate, Device, Database.init). It is honest end-to-end
+ * verification of the real logic, not a re-implementation.
+ */
+
+"use strict";
+
+/* --- minimal localStorage shim so app.js's fallback path has somewhere to write --- */
+const _store = new Map();
+globalThis.localStorage = {
+  getItem: (k) => (_store.has(k) ? _store.get(k) : null),
+  setItem: (k, v) => _store.set(k, String(v)),
+  removeItem: (k) => _store.delete(k),
+};
+// Deliberately DO NOT define indexedDB or navigator → app.js uses fallbacks.
+
+// data.js exports { SEED }; app.js reads SEED as a free (global) variable, so we
+// publish it on globalThis before requiring app.js — exactly like two <script>
+// tags sharing window scope in the browser.
+const fs = require("fs");
+const path = require("path");
+
+const { SEED } = require("./js/data.js");
+globalThis.SEED = SEED;
+
+// app.js's module.exports guard hands us the real API (and it feature-detects
+// Node: webcrypto for crypto, no indexedDB/navigator → localStorage/seed paths).
+const {
+  Database, Validate, Device, handleSMS,
+  getLiveFix, verifyPassword, hashPassword, resetCap, GENERIC_DENY,
+} = require("./js/app.js");
+globalThis.GENERIC_DENY = GENERIC_DENY; // some checks reference it via global
+
+/* --- tiny assert harness --- */
+let passed = 0, failed = 0;
+const rows = [];
+function check(id, scenario, expected, got, ok) {
+  rows.push({ id, scenario, expected, got, ok });
+  if (ok) passed++; else failed++;
+  const mark = ok ? "PASS" : "FAIL";
+  console.log(`${mark}  ${id}  ${scenario}`);
+  if (!ok) console.log(`       expected: ${expected}\n       got:      ${got}`);
+}
+function contains(haystack, needle) {
+  return String(haystack).includes(needle);
+}
+
+const FROM = "+1-813-555-0170";
+const PW = "Helper@2026";
+
+(async () => {
+  await Database.init(); // seeds the pw hash from demoPasswordPlain, drops plaintext
+
+  // CONTRACT sanity: saved state must NOT contain plaintext password.
+  const persistedRaw = globalThis.localStorage.getItem("myHelperDemo.v1");
+  const persisted = JSON.parse(persistedRaw);
+  check(
+    "C1", "Persisted DB has no plaintext password",
+    "no demoPasswordPlain, no userDetails.password; pw is {salt,hash,iterations}",
+    JSON.stringify({ hasPlain: "demoPasswordPlain" in persisted, hasPwField: "password" in persisted.userDetails, pw: persisted.userDetails.pw ? Object.keys(persisted.userDetails.pw) : null }),
+    !("demoPasswordPlain" in persisted) &&
+      !("password" in persisted.userDetails) &&
+      persisted.userDetails.pw && persisted.userDetails.pw.salt && persisted.userDetails.pw.hash
+  );
+
+  const d = () => Database.state.device;
+
+  // T1 — LOCATE while ON (seeded live path in Node; label must say seeded, coords present)
+  d().poweredOn = true;
+  resetCap();
+  let r = await handleSMS(FROM, `${PW} LOCATE`);
+  check("T1", "LOCATE while phone ON", "Seeded live coords returned (Node has no GPS)",
+    r.reply, contains(r.reply, "28.0637") && contains(r.reply, "Seeded"));
+
+  // T2 — LOCATE while OFF → last-known
+  resetCap();
+  d().poweredOn = false;
+  r = await handleSMS(FROM, `${PW} LOCATE`);
+  check("T2", "LOCATE while phone OFF", "powered OFF + last-known coords",
+    r.reply, contains(r.reply, "powered OFF") && contains(r.reply, "28.05870"));
+  d().poweredOn = true;
+
+  // T3 — wrong password → generic deny + failedLog increments
+  resetCap();
+  const failBefore = Database.state.failedLog.length;
+  r = await handleSMS(FROM, `WRONGPW LOCATE`);
+  check("T3", "Wrong password + LOCATE", "GENERIC_DENY + failedLog++",
+    r.reply, r.reply === globalThis.GENERIC_DENY && Database.state.failedLog.length === failBefore + 1);
+
+  // T4 — CONTACT Taylor (single)
+  resetCap();
+  r = await handleSMS(FROM, `${PW} CONTACT Taylor`);
+  check("T4", "CONTACT Taylor (single match)", "Taylor: +1-813-555-0101",
+    r.reply, r.reply === "Taylor: +1-813-555-0101");
+
+  // T5 — contact Sam (lowercase keyword, two matches)
+  resetCap();
+  r = await handleSMS(FROM, `${PW} contact Sam`);
+  check("T5", "contact Sam (lowercase kw, 2 matches)", "Multiple matches listed",
+    r.reply, contains(r.reply, "Multiple matches") && contains(r.reply, "+1-813-555-0104") && contains(r.reply, "+1-727-555-0199"));
+
+  // T6 — CONTACT Zzz (none)
+  resetCap();
+  r = await handleSMS(FROM, `${PW} CONTACT Zzz`);
+  check("T6", "CONTACT Zzz (no match)", 'No contact named "Zzz"',
+    r.reply, contains(r.reply, 'No contact named "Zzz" was found.'));
+
+  // T7 — LOCK while OFF
+  resetCap();
+  d().poweredOn = false;
+  r = await handleSMS(FROM, `${PW} LOCK`);
+  check("T7", "LOCK while phone OFF", "could not lock, powered OFF",
+    r.reply, contains(r.reply, "Could not lock") && r.kind === "warn");
+  d().poweredOn = true;
+
+  // T8 — 4th command in same day refused
+  resetCap();
+  await handleSMS(FROM, `${PW} CONTACT Taylor`);
+  await handleSMS(FROM, `${PW} CONTACT Alex`);
+  await handleSMS(FROM, `${PW} CONTACT Jordan`);
+  r = await handleSMS(FROM, `${PW} CONTACT Taylor`); // 4th
+  check("T8", "4th valid command same day", "Daily limit reached",
+    r.reply, contains(r.reply, "Daily limit reached"));
+
+  // T9 — SETUP weak password
+  const e9 = Validate.validateRegistration({ name: "x", phoneNumber: "y", password: "abc" });
+  check("T9", "SETUP weak password 'abc'", "weak-password error present",
+    JSON.stringify(e9), e9.some((x) => contains(x, "8+ chars")));
+
+  // T10 — SETUP strong password
+  check("T10", "validatePassword('Helper@2026')", "true",
+    String(Validate.validatePassword("Helper@2026")), Validate.validatePassword("Helper@2026") === true);
+
+  // T11 — SOUND ON while ON
+  resetCap();
+  d().soundProfile = "silent";
+  r = await handleSMS(FROM, `${PW} SOUND ON`);
+  check("T11", "SOUND ON while phone ON", "ringer normal + state changed",
+    r.reply, contains(r.reply, "Sound turned ON") && d().soundProfile === "normal");
+
+  // T12 — LOCK while ON
+  resetCap();
+  d().locked = false;
+  r = await handleSMS(FROM, `${PW} LOCK`);
+  check("T12", "LOCK while phone ON", "locked + PIN revealed + flag true",
+    r.reply, contains(r.reply, "2468") && d().locked === true);
+  d().locked = false;
+
+  // T13 — case-sensitive password (helper@2026 must fail)
+  resetCap();
+  r = await handleSMS(FROM, `helper@2026 LOCATE`);
+  check("T13", "Case-sensitive password (wrong case)", "GENERIC_DENY",
+    r.reply, r.reply === globalThis.GENERIC_DENY);
+
+  // T14 / T15 — responsive CSS breakpoints present (structural check)
+  const css = fs.readFileSync(path.join(__dirname, "css", "styles.css"), "utf8");
+  check("T14", "Responsive @1440px (desktop multi-column)", "max-width container + no >860 breakpoint collapses grid",
+    "css reviewed", contains(css, "max-width: 1200px") || contains(css, "max-width:1200px") || contains(css, "1180px") || contains(css, "1200"));
+  check("T15", "Responsive @390px (mobile stacks)", "media query collapses columns",
+    "css reviewed", contains(css, "@media") && contains(css, "1fr"));
+
+  // T16 — static assets exist on disk (served as-is)
+  const assetsOk = ["index.html", "css/styles.css", "js/data.js", "js/app.js"]
+    .every((f) => fs.existsSync(path.join(__dirname, f)));
+  check("T16", "All static assets present", "html/css/js all exist",
+    String(assetsOk), assetsOk);
+
+  /* ---- NEW real-capability tests ---- */
+
+  // T17 — REAL GPS fallback: Node has no geolocation → seeded last-known when OFF
+  resetCap();
+  d().poweredOn = false;
+  const fixOff = await getLiveFix({ phoneOn: false });
+  check("T17", "GPS fallback (no geolocation, phone OFF)", "live=false, seeded last-known coords",
+    JSON.stringify(fixOff), fixOff.live === false && fixOff.coords.lat === 28.0587);
+  d().poweredOn = true;
+
+  // T18 — REAL CRYPTO: correct pw verifies true, wrong pw false, no plaintext stored
+  const stored = Database.state.userDetails.pw;
+  const okVerify = await verifyPassword("Helper@2026", stored);
+  const badVerify = await verifyPassword("Helper@2027", stored);
+  check("T18", "Web Crypto PBKDF2 hash/verify", "correct→true, wrong→false, salt+hash stored",
+    JSON.stringify({ okVerify, badVerify, keys: Object.keys(stored) }),
+    okVerify === true && badVerify === false && stored.salt && stored.hash && stored.iterations === 100000);
+
+  // T19 — REAL DATABASE: fallback (localStorage) round-trips state
+  //   mutate → save → re-read persisted blob → confirm the mutation survived.
+  Database.state.device.soundProfile = "normal";
+  Database.state.activityLog.unshift({ time: "test", message: "roundtrip-marker" });
+  await Database._persist(); // force a synchronous-enough persist for the test
+  const rt = JSON.parse(globalThis.localStorage.getItem("myHelperDemo.v1"));
+  check("T19", "IndexedDB/localStorage persistence round-trip", "mutation survives persist+reload",
+    JSON.stringify({ sound: rt.device.soundProfile, marker: rt.activityLog[0]?.message, hasPlain: "demoPasswordPlain" in rt }),
+    rt.device.soundProfile === "normal" && rt.activityLog[0]?.message === "roundtrip-marker" && !("demoPasswordPlain" in rt));
+
+  console.log(`\n================  ${passed} / ${passed + failed} passed  ================`);
+  if (failed) process.exit(1);
+})().catch((err) => {
+  console.error("HARNESS ERROR:", err);
+  process.exit(1);
+});

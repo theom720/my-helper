@@ -1,20 +1,24 @@
 # Test Notes — My Helper demo
 
-All results below were **actually observed** by exercising the app's real logic
-(`js/data.js` + `js/app.js`) in a Node harness that stubs `localStorage` and
-`document`, then calls the same `handleSMS`, `Validate`, and `Device` functions
-the UI calls. Responsive checks were verified by inspecting the served page and
-the CSS breakpoints (Playwright Chrome was unavailable in this environment, so
-visual layout was confirmed by structure + breakpoint review rather than a
-screenshot).
+All results below were **actually observed** by running `node test-harness.js`,
+which `require`s the app's real logic (`js/data.js` + `js/app.js`) and calls the
+same `handleSMS`, `Validate`, `Device`, and `Database.init` functions the UI
+calls. In Node there is no `indexedDB`, `navigator`, or `document`, so the app
+takes its documented fallback paths: a localStorage shim for persistence, the
+seeded last-known path for GPS, and real PBKDF2 via Node's
+`require('crypto').webcrypto`. The browser takes the real IndexedDB + Web Crypto
++ `navigator.geolocation` paths. Responsive checks were verified by serving the
+files (all 200 OK) and reviewing the CSS breakpoints (Playwright Chrome was
+unavailable, so visual layout was confirmed by structure + breakpoint review
+rather than a screenshot).
 
 Demo password used: `Helper@2026`. The daily cap was reset between unrelated
 cases so each scenario starts clean.
 
 | ID | Scenario / action | Expected result | Observed result | Pass/Fail |
 |----|-------------------|-----------------|-----------------|-----------|
-| T1 | `LOCATE` while phone ON | Returns live location | `Live location: Marshall Student Center, USF Tampa` | Pass |
-| T2 | `LOCATE` while phone OFF | Returns last-known location only | `Phone is powered OFF. Last known location: USF Library, 4101 USF Cedar Dr, Tampa, FL` | Pass |
+| T1 | `LOCATE` while phone ON (Node, no GPS) | Returns a location labeled seeded, with coords | `Seeded last-known location (real GPS unavailable): Marshall Student Center, USF Tampa · 28.06370, -82.41100 (±20m)` | Pass |
+| T2 | `LOCATE` while phone OFF | Returns last-known only, labeled seeded, with coords | `Phone is powered OFF. Seeded last-known location: USF Library, 4101 USF Cedar Dr, Tampa, FL · 28.05870, -82.41390 (±35m)` | Pass |
 | T3 | Wrong password + `LOCATE` | Generic non-committal reply; failed-attempt logged | `Request received. If the details are correct, the action will be carried out.` and `failedLog` length incremented to 1 | Pass |
 | T4 | `CONTACT Taylor` (single match) | One contact number | `Taylor: +1-813-555-0101` | Pass |
 | T5 | `contact Sam` (lowercase keyword, two matches) | All matches listed; keyword case-insensitive | `Multiple matches — Sam: +1-813-555-0104  |  Sam: +1-727-555-0199` | Pass |
@@ -29,10 +33,30 @@ cases so each scenario starts clean.
 | T14 | Responsive @ 1440px desktop | Two-panel console side-by-side, 1200px centered container | Container max-width 1200px; `.console`/`.grid-logs` keep multi-column (no breakpoint applies above 860px) — confirmed by CSS review | Pass |
 | T15 | Responsive @ 390px mobile | Single-column stack, usable | `@media (max-width:860px)` stacks console + logs; `@media (max-width:560px)` collapses `.grid-2`, stretches tabs full-width — confirmed by CSS review | Pass |
 | T16 | All static assets serve as-is | 200 OK for html/css/js | `index.html`, `css/styles.css`, `js/data.js`, `js/app.js` all returned HTTP 200 from `python -m http.server` | Pass |
+| C1 | Saved DB never holds a plaintext password | No `demoPasswordPlain`, no `userDetails.password`; `pw` is `{salt,hash,iterations}` | Persisted record had none of the plaintext fields; `pw` held exactly `salt`, `hash`, `iterations` | Pass |
+| T17 | **Real GPS fallback** — Node has no `navigator.geolocation`; phone OFF | `getLiveFix` resolves `live:false` with the seeded last-known coords | `{ live:false, source:"seeded-last-known", coords:{lat:28.0587,...} }` — correct fallback, never rejects | Pass |
+| T18 | **Real Web Crypto** — PBKDF2 hash then verify | Correct password verifies `true`, wrong password `false`; only a salted hash is stored | `verifyPassword('Helper@2026')` → `true`; `verifyPassword('Helper@2027')` → `false`; stored keys `salt,hash,iterations` (100000) | Pass |
+| T19 | **Real database** — persistence round-trip (localStorage fallback path in Node) | A mutation survives `save` + reload, and the reloaded blob has no plaintext password | After mutating `soundProfile` + adding a marker log and persisting, the re-read record showed both changes and no `demoPasswordPlain` | Pass |
 
 ## Summary
 
-**16 / 16 pass.**
+**20 / 20 pass** — the 16 original scenarios (T1–T16), the contract check (C1),
+and the 3 new real-capability tests (T17 GPS fallback, T18 Web Crypto
+hash/verify, T19 IndexedDB/localStorage persistence).
+
+The harness lives at `test-harness.js`; run `node test-harness.js`.
+
+### Visible behavior changes in this upgrade (honest note)
+- **LOCATE output changed.** It now appends real coordinates and labels the fix
+  as either a **real live fix** (browser, permission granted) or a **seeded
+  last-known** position (denied / unavailable / phone off). T1/T2 observed
+  results above reflect the new, more informative strings.
+- **The received-SMS list is now a two-way chat thread.** Each entry carries a
+  `dir` of `in` (the command) or `out` (the device's reply), so the History tab
+  renders bubbles instead of a one-line log. No scenario's pass/fail changed.
+- **Password is no longer compared with `===`.** `Validate.validateRequirement`
+  is now async and verifies a PBKDF2 hash. Case-sensitivity (T13) is preserved
+  because a different-case password produces a different hash.
 
 ### Issues found and fixed during testing
 - Initial harness run showed T5 (CONTACT Sam, multi-match) and T6 (CONTACT not

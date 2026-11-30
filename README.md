@@ -5,8 +5,12 @@ It simulates **My Helper**, a preinstalled phone app that lets an owner recover
 a lost phone by texting SMS commands from any other phone — with no internet,
 only SMS/cellular.
 
-> **Simulated — no real SMS, GPS, MySQL, or authentication; data is stored only
-> in this browser (localStorage).** No real secrets are used anywhere.
+> **Demo environment.** Real browser capabilities are used wherever a static
+> site allows: live **GPS** location (with permission), **Web Crypto** (PBKDF2)
+> password hashing, and **IndexedDB** storage. Only the parts that genuinely
+> need a backend are **simulated** — real SMS carrier transport and a
+> server-side database. No real secrets are stored (the owner password is kept
+> only as a salted hash).
 
 ## Purpose
 
@@ -64,11 +68,16 @@ Or just open `index.html` directly in a browser. Then:
 
 ## Data and simulations
 
-- All state lives in `localStorage` under one key (`myHelperDemo.v1`). There is
-  no server and no network call.
+- Storage uses **IndexedDB** (a real in-browser database), with a `localStorage`
+  fallback, under `myHelperDemo`. There is no server.
+- The owner password is **never stored in plaintext** — it is hashed with the
+  **Web Crypto API** (PBKDF2, salted) and only the hash is persisted.
+- **LOCATE** can use the browser's **real Geolocation** (with your permission)
+  for a live fix; if permission is denied or the phone is "off", it falls back
+  to the seeded last-known location.
 - The JS mirrors the project's UML class model: `User`, `Device`, `Validate`,
-  and a `Database` object backed by localStorage holding `userDetails`,
-  `requirementList` (activity log), and `messagesList`.
+  and a `Database` object holding `userDetails`, `requirementList` (activity
+  log), and `messagesList`.
 - **Demo credentials (fake, safe to show):** password `Helper@2026`,
   device PIN `2468`, owner phone `+1-813-555-0147`, last-known location
   "USF Library, Tampa, FL". Sample contacts include two "Sam" entries to show
@@ -76,11 +85,15 @@ Or just open `index.html` directly in a browser. Then:
 
 ## Limitations
 
-- Everything is simulated: no real SMS send/receive, no GPS, no MySQL, no real
-  authentication or encryption.
-- "Live location" is a fixed seeded string, not a real fix.
-- There is **no data-retention/expiry control** by design (per the interview
-  requirement that data does not expire); the only control is a manual reset.
+- **Real in this demo:** client-side password hashing (Web Crypto / PBKDF2), an
+  optional live location fix (browser Geolocation), and a real in-browser
+  database (IndexedDB).
+- **Still simulated** — a static GitHub Pages site has no backend: real SMS
+  carrier send/receive and a server-side database (e.g., MySQL) are not
+  connected, and data is not shared across devices or browsers.
+- There is **no data-retention/expiry control** — a deliberate design decision
+  matching the interview requirement that stored data does not expire; the only
+  control is a manual reset.
 
 ## Links
 
