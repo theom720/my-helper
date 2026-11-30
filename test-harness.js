@@ -37,7 +37,7 @@ globalThis.SEED = SEED;
 // Node: webcrypto for crypto, no indexedDB/navigator → localStorage/seed paths).
 const {
   Database, Validate, Device, handleSMS,
-  getLiveFix, verifyPassword, hashPassword, resetCap, GENERIC_DENY,
+  getLiveFix, verifyPassword, hashPassword, resetCap, checkPin, GENERIC_DENY,
 } = require("./js/app.js");
 globalThis.GENERIC_DENY = GENERIC_DENY; // some checks reference it via global
 
@@ -202,6 +202,21 @@ const PW = "Helper@2026";
   check("T19", "IndexedDB/localStorage persistence round-trip", "mutation survives persist+reload",
     JSON.stringify({ sound: rt.device.soundProfile, marker: rt.activityLog[0]?.message, hasPlain: "demoPasswordPlain" in rt }),
     rt.device.soundProfile === "normal" && rt.activityLog[0]?.message === "roundtrip-marker" && !("demoPasswordPlain" in rt));
+
+  /* ---- NEW: PIN check (pure logic behind the lock-screen pad + unlock form) ---- */
+
+  // T20 — correct PIN verifies true against the seeded device PIN (2468).
+  check("T20", "checkPin correct PIN", "true",
+    String(checkPin("2468", d().pin)), checkPin("2468", d().pin) === true);
+
+  // T21 — wrong PIN verifies false.
+  check("T21", "checkPin wrong PIN", "false",
+    String(checkPin("0000", d().pin)), checkPin("0000", d().pin) === false);
+
+  // T22 — surrounding whitespace is trimmed before comparing (pad can't add any,
+  //       but the text form could), so " 2468 " still unlocks.
+  check("T22", "checkPin trims whitespace", "true",
+    String(checkPin(" 2468 ", "2468")), checkPin(" 2468 ", "2468") === true);
 
   console.log(`\n================  ${passed} / ${passed + failed} passed  ================`);
   if (failed) process.exit(1);

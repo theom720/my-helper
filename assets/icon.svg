@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- My Helper app icon: the amber crosshair-in-circle logo on the dark app background.
+     "any maskable" purpose, so the whole thing sits inside the safe zone: the art is
+     kept within the centre ~80% so Android's mask can round/crop the edges without
+     clipping the logo. One hand-authored SVG = the laziest valid installable icon. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Full-bleed dark background (matches --bg #0b0d11) so the maskable mask has colour to crop. -->
+  <rect width="512" height="512" fill="#0b0d11"/>
+  <!-- Crosshair logo in amber (#ffb63a), centred, drawn inside the maskable safe zone. -->
+  <g stroke="#ffb63a" fill="none" stroke-width="22" stroke-linecap="round">
+    <circle cx="256" cy="256" r="150"/>
+    <!-- four tick marks poking out of the ring -->
+    <path d="M256 60 L256 110 M256 402 L256 452 M60 256 L110 256 M402 256 L452 256"/>
+  </g>
+  <!-- solid centre dot -->
+  <circle cx="256" cy="256" r="52" fill="#ffb63a"/>
+</svg>

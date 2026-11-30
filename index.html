@@ -10,6 +10,13 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="css/styles.css" />
+
+  <!-- PWA: makes the app installable and offline-capable. -->
+  <link rel="manifest" href="manifest.webmanifest" />
+  <!-- Colors the browser/OS UI chrome to match the dark app background. -->
+  <meta name="theme-color" content="#0b0d11" />
+  <!-- iOS home-screen icon (iOS ignores the manifest icons, so point it here). -->
+  <link rel="apple-touch-icon" href="assets/icon.svg" />
 </head>
 <body>
   <!-- Toast host (command results pop here) -->
@@ -30,6 +37,12 @@
         <p class="tagline">Lost-phone recovery over SMS · no internet required</p>
       </div>
       <span class="demo-badge" title="This is a demonstration build">Demo environment</span>
+      <!-- "Works offline" indicator: dot turns green once the service worker is ready. -->
+      <span id="offline-status" class="offline-status" title="Offline readiness">
+        <span class="dot" aria-hidden="true"></span><span id="offline-text">Checking…</span>
+      </span>
+      <!-- Install button: hidden until the browser fires beforeinstallprompt. -->
+      <button id="install-btn" type="button" class="btn install-btn" hidden>Install app</button>
     </div>
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button class="tab active" role="tab" aria-selected="true" data-tab="panel-setup">Setup</button>
@@ -119,6 +132,8 @@
             <button type="submit" id="send-btn" class="btn primary">Send SMS</button>
           </form>
           <p class="cap-note">Daily cap: <span id="cap-status">0 / 3 commands used today</span></p>
+          <!-- Real OS notifications are opt-in: this only asks on click, never on load. -->
+          <button id="notify-btn" type="button" class="btn small-btn notify-btn">Enable notifications</button>
 
           <!-- LOCATE map panel (hidden until a LOCATE runs) -->
           <div id="map-panel" class="map-panel" aria-live="polite">
@@ -133,6 +148,8 @@
                 <path d="M0 96 Q80 70 150 96 T300 86" fill="none" stroke="rgba(120,140,170,.25)" stroke-width="6"/>
                 <path d="M120 0 L138 160" fill="none" stroke="rgba(120,140,170,.22)" stroke-width="5"/>
               </svg>
+              <!-- Rotating radar sweep: only visible while .locating (CSS). -->
+              <span class="radar-sweep" aria-hidden="true"></span>
               <div class="map-pin" aria-hidden="true">
                 <span class="pulse"></span><span class="pulse d2"></span>
                 <span class="dot"></span>
@@ -167,21 +184,31 @@
                 <p>Phone is powered off</p>
               </div>
 
-              <!-- LOCKED screen: PIN keypad -->
+              <!-- LOCKED screen: functional PIN pad -->
               <div class="screen-state state-locked">
                 <div class="lock-icon" aria-hidden="true">🔒</div>
                 <p class="lock-label">Device locked</p>
+                <!-- The text form still exists (console/renderDevice rely on it). The
+                     pin pad below feeds digits into #pin-input and submits the SAME form,
+                     so both paths run through one checkPin() verify. -->
                 <form id="unlock-form" class="unlock" style="display:none">
                   <label class="sr-only" for="pin-input">Unlock PIN</label>
-                  <input id="pin-input" type="text" inputmode="numeric" maxlength="8" placeholder="Enter PIN" />
-                  <button type="submit" class="btn small-btn">Unlock</button>
+                  <input id="pin-input" type="text" inputmode="numeric" maxlength="8"
+                         placeholder="Enter PIN" readonly aria-label="PIN entry" />
+                  <button type="submit" class="sr-only">Unlock</button>
                 </form>
+                <!-- On-screen keypad: 1-9, clear, 0, back. Built once by initPinPad(). -->
+                <div id="pin-pad" class="pin-pad" role="group" aria-label="PIN keypad"></div>
               </div>
 
               <!-- RINGING screen (SOUND ON) -->
               <div class="screen-state state-ringing">
                 <div class="bell" aria-hidden="true">🔔</div>
                 <p>Ringing — ringer set to normal</p>
+                <!-- Animated bars that pulse in time with the Web Audio ring loop. -->
+                <div class="sound-bars" aria-hidden="true">
+                  <span></span><span></span><span></span><span></span><span></span>
+                </div>
               </div>
 
               <!-- HOME screen: live state readout -->

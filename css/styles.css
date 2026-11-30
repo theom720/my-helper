@@ -438,6 +438,106 @@ code {
   text-align: center; padding: 20px;
 }
 
+/* ============ PWA: install button + offline indicator ============ */
+.install-btn {
+  margin-top: 0; padding: 7px 14px; font-size: 12.5px;
+  border-color: var(--amber-dim); color: var(--amber);
+}
+.install-btn:hover { border-color: var(--amber); background: rgba(255, 182, 58, 0.1); }
+.install-btn[hidden] { display: none; }
+
+.offline-status {
+  display: inline-flex; align-items: center; gap: 7px;
+  font-family: var(--mono); font-size: 11px; letter-spacing: 0.05em;
+  color: var(--muted); white-space: nowrap;
+}
+.offline-status .dot {
+  width: 8px; height: 8px; border-radius: 50%;
+  background: var(--muted-2); transition: background 0.25s, box-shadow 0.25s;
+}
+/* Green once the service worker controls the page (app is offline-ready). */
+.offline-status.ready { color: var(--green); }
+.offline-status.ready .dot { background: var(--green); box-shadow: 0 0 8px rgba(70, 227, 154, 0.6); }
+
+/* Notifications opt-in button sits under the daily-cap note. */
+.notify-btn { margin-top: 12px; }
+
+/* ============ functional PIN pad (locked screen) ============ */
+.pin-pad {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px;
+  max-width: 190px; margin: 16px auto 0;
+}
+.pin-key {
+  font-family: var(--mono); font-size: 18px;
+  background: var(--panel-3); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius-sm);
+  height: 46px; cursor: pointer;
+  transition: border-color 0.14s, background 0.14s, transform 0.06s;
+}
+.pin-key:hover { border-color: var(--amber); }
+.pin-key:active { transform: translateY(1px); background: var(--panel-2); }
+.pin-key.alt { color: var(--amber); font-size: 15px; }
+/* Visible keyboard focus for accessibility on the new controls. */
+.pin-key:focus-visible,
+.install-btn:focus-visible,
+.notify-btn:focus-visible {
+  outline: 2px solid var(--amber); outline-offset: 2px;
+}
+/* Shake the whole pad on a wrong PIN (JS toggles .shake). */
+.pin-pad.shake { animation: pin-shake 0.4s ease; }
+@keyframes pin-shake {
+  0%,100% { transform: translateX(0); }
+  20%,60% { transform: translateX(-7px); }
+  40%,80% { transform: translateX(7px); }
+}
+
+/* ============ ringing: animated sound bars ============ */
+.sound-bars {
+  display: flex; align-items: flex-end; justify-content: center; gap: 5px;
+  height: 34px; margin-top: 16px;
+}
+.sound-bars span {
+  width: 5px; border-radius: 3px; background: var(--green);
+  animation: sound-bar 0.9s ease-in-out infinite;
+}
+.sound-bars span:nth-child(1) { animation-delay: 0s; }
+.sound-bars span:nth-child(2) { animation-delay: 0.15s; }
+.sound-bars span:nth-child(3) { animation-delay: 0.3s; }
+.sound-bars span:nth-child(4) { animation-delay: 0.15s; }
+.sound-bars span:nth-child(5) { animation-delay: 0s; }
+@keyframes sound-bar {
+  0%,100% { height: 8px; opacity: 0.5; }
+  50% { height: 32px; opacity: 1; }
+}
+
+/* ============ LOCATE: radar sweep + locating skeleton ============ */
+.radar-sweep {
+  position: absolute; left: 46%; top: 54%;
+  width: 180px; height: 180px; margin: -90px 0 0 -90px;
+  border-radius: 50%; pointer-events: none;
+  /* A rotating cone of amber light = the sweep. Hidden unless .locating. */
+  background: conic-gradient(from 0deg, rgba(255, 182, 58, 0.35), transparent 60deg);
+  opacity: 0; transition: opacity 0.2s;
+}
+.map-panel.locating .radar-sweep { opacity: 1; animation: radar 1.4s linear infinite; }
+.map-panel.locating .map-info { opacity: 0.6; }
+.map-panel.locating .map-addr { color: var(--amber); }
+@keyframes radar { from { transform: rotate(0); } to { transform: rotate(360deg); } }
+
+/* ============ "Sending…" state on the send button ============ */
+.btn.sending { position: relative; color: transparent; }
+.btn.sending::after {
+  content: "Sending…"; position: absolute; inset: 0;
+  display: flex; align-items: center; justify-content: center;
+  color: #1a1206; font-weight: 700;
+}
+
+/* Honor users who prefer reduced motion: calm the looping animations. */
+@media (prefers-reduced-motion: reduce) {
+  .sound-bars span, .map-panel.locating .radar-sweep,
+  .state-ringing .bell, .phone-screen[data-mode="ringing"] { animation: none; }
+}
+
 /* ============ responsive ============ */
 @media (max-width: 900px) {
   .console { grid-template-columns: 1fr; }
@@ -453,4 +553,10 @@ code {
   .demo-badge { order: 3; }
   .log { max-height: 200px; }
   .toast-host { left: 12px; right: 12px; max-width: none; }
+  /* Keep the install button + offline chip from overflowing the brand row. */
+  .install-btn { order: 4; }
+  .offline-status { order: 5; }
+  /* PIN pad stays inside the 290px phone frame at 390px viewport. */
+  .pin-pad { max-width: 170px; gap: 7px; }
+  .pin-key { height: 42px; font-size: 16px; }
 }

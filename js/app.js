@@ -433,6 +433,14 @@ function parseCommand(text) {
   };
 }
 
+/* ---------- PIN check (pure, exported so the harness can assert it) ----------
+ * Both the on-screen keypad and the text unlock form route through this ONE
+ * function, so the lock-screen and the console unlock path can never disagree.
+ * Trims whitespace, then compares the entered PIN to the device PIN exactly. */
+function checkPin(entered, actual) {
+  return String(entered).trim() === String(actual).trim();
+}
+
 const GENERIC_DENY =
   "Request received. If the details are correct, the action will be carried out.";
 
@@ -561,6 +569,19 @@ function renderDevice() {
   // PIN-unlock control only matters while locked. BUG FIX: the old code used
   // "#unlock-row", which doesn't exist; the real element id is "unlock-form".
   $("#unlock-form").style.display = d.locked ? "flex" : "none";
+
+  // Keep the real ringtone in sync with the rendered state (ring iff the
+  // ringing screen is showing). No-op outside the browser / when audio blocked.
+  if (typeof syncRing === "function") syncRing();
+}
+
+/* ----- map panel: "locating…" skeleton while GPS resolves ----- */
+function showLocating() {
+  const panel = $("#map-panel");
+  if (!panel) return;
+  panel.classList.add("show", "locating"); // .locating runs the radar sweep + skeleton
+  const addr = $("#map-addr"); if (addr) addr.textContent = "Locating…";
+  const coords = $("#map-coords"); if (coords) coords.textContent = "— , —";
 }
 
 /* ----- map panel (LOCATE result) ----- */
@@ -568,6 +589,7 @@ function renderMap(fix) {
   const panel = $("#map-panel");
   if (!panel) return;
   panel.classList.add("show");
+  panel.classList.remove("locating"); // resolved → stop the skeleton/sweep
   panel.classList.toggle("live", !!fix.live);
   $("#map-coords").textContent =
     `${fix.coords.lat.toFixed(5)}, ${fix.coords.lon.toFixed(5)}`;
@@ -632,16 +654,26 @@ function initConsole() {
       toast("Type a command first, e.g. LOCATE or CONTACT Taylor.", "warn");
       return;
     }
+    // This click is a real user gesture — the one chance to unlock the
+    // AudioContext so a later SOUND ON can actually make noise (autoplay policy).
+    ensureAudio();
+
     // The borrowed phone sends one SMS: "<password> <command>"
     const smsText = `${pw} ${cmd}`.trim();
     const sendBtn = $("#send-btn");
-    sendBtn.disabled = true; // brief guard while the async work runs
+    sendBtn.disabled = true;            // brief guard while the async work runs
+    sendBtn.classList.add("sending");   // shows a "Sending…" state via CSS
+    const isLocate = cmd.toUpperCase().startsWith("LOCATE");
+    // LOCATE can take up to 8s for a real GPS fix — show a locating skeleton.
+    if (isLocate) showLocating();
+
     const { reply, kind } = await handleSMS(from, smsText);
     sendBtn.disabled = false;
+    sendBtn.classList.remove("sending");
 
     // If this was a LOCATE, light up the map panel from the resolved coords.
     const dev = Database.state.device;
-    if (cmd.toUpperCase().startsWith("LOCATE") && dev.resolvedCoords) {
+    if (isLocate && dev.resolvedCoords) {
       renderMap({
         coords: dev.resolvedCoords,
         live: dev.resolvedLive,
@@ -652,6 +684,7 @@ function initConsole() {
     }
 
     toast(reply, kind);
+    notify(reply);  // also surface as a real OS notification if the user opted in
     refreshAll();
   });
 
@@ -663,22 +696,31 @@ function initConsole() {
     })
   );
 
-  // PIN unlock on the target phone mockup
+  // PIN unlock on the target phone mockup. Both the on-screen pad and this form
+  // submit land here, so they share one verify (checkPin).
   $("#unlock-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    const entered = $("#pin-input").value.trim();
+    const entered = $("#pin-input").value;
     const d = Database.state.device;
-    if (entered === d.pin) {
+    if (checkPin(entered, d.pin)) {
       d.locked = false;
+      stopRing(); // unlocking silences any active ring
       Database.save();
       logActivity("Device unlocked on-device with correct PIN.");
       toast("Phone unlocked with the correct PIN.", "ok");
     } else {
+      // Wrong PIN: shake the pad, buzz if supported, and clear the entry.
+      buzz([40, 30, 40]);
+      const pad = $("#pin-pad");
+      if (pad) { pad.classList.remove("shake"); void pad.offsetWidth; pad.classList.add("shake"); }
       toast("Wrong PIN — phone stays locked.", "warn");
     }
     $("#pin-input").value = "";
     refreshAll();
   });
+
+  // Build the on-screen PIN pad once.
+  initPinPad();
 
   // Power toggle (demo control to exercise powered-off paths)
   $("#power-toggle").addEventListener("click", () => {
@@ -792,6 +834,226 @@ function initReset() {
   });
 }
 
+/* ======================================================================
+ *  Real browser-native feedback: PIN pad, ringtone (Web Audio), vibration,
+ *  notifications, install prompt, offline indicator, live clock, radar sweep.
+ *  All of these are feature-detected and fail silently where unsupported, so
+ *  they never break the core flow (and never run in the Node harness, which
+ *  only ever calls the pure logic above).
+ * ==================================================================== */
+
+/* ----- functional on-screen PIN pad ----- */
+function initPinPad() {
+  const pad = $("#pin-pad");
+  const input = $("#pin-input");
+  if (!pad || !input) return;
+  // Keys: digits 1-9, then Clear / 0 / Back.
+  const keys = ["1","2","3","4","5","6","7","8","9","clear","0","back"];
+  pad.innerHTML = keys
+    .map((k) => {
+      const label = k === "clear" ? "C" : k === "back" ? "⌫" : k;
+      const cls = k === "clear" || k === "back" ? "pin-key alt" : "pin-key";
+      return `<button type="button" class="${cls}" data-key="${k}" aria-label="${k === "clear" ? "Clear" : k === "back" ? "Backspace" : k}">${label}</button>`;
+    })
+    .join("");
+
+  pad.addEventListener("click", (e) => {
+    const btn = e.target.closest("[data-key]");
+    if (!btn) return;
+    const k = btn.dataset.key;
+    if (k === "clear") input.value = "";
+    else if (k === "back") input.value = input.value.slice(0, -1);
+    else if (input.value.length < 8) input.value += k;
+
+    // Auto-submit the moment a full 4-digit PIN is entered (same verify path).
+    if (input.value.length === 4) {
+      $("#unlock-form").requestSubmit();
+    }
+  });
+}
+
+/* ----- vibration (real, where supported) ----- */
+function buzz(pattern) {
+  if (typeof navigator !== "undefined" && "vibrate" in navigator) {
+    navigator.vibrate(pattern);
+  }
+}
+
+/* ----- REAL ringtone via the Web Audio API ----- */
+// One shared AudioContext (created lazily from a user gesture to satisfy the
+// browser autoplay policy), plus the timer that schedules the repeating ring.
+let audioCtx = null;
+let ringTimer = null;
+
+// Create or resume the AudioContext. MUST be called from a click/tap handler
+// the first time, or the browser blocks it. Returns the context, or null.
+function ensureAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!audioCtx) audioCtx = new AC();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch {
+    return null; // no Web Audio → fail silently, phone just won't make noise
+  }
+}
+
+// Play one short two-tone "ring" (two beeps with a gain envelope so they don't click).
+function playRingOnce() {
+  const ctx = audioCtx;
+  if (!ctx) return;
+  const tones = [880, 660]; // two pitches = a classic two-tone ring
+  tones.forEach((freq, i) => {
+    const start = ctx.currentTime + i * 0.22;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = freq;
+    // Envelope: ramp up fast, fade out — avoids an audible click.
+    gain.gain.setValueAtTime(0.0001, start);
+    gain.gain.exponentialRampToValueAtTime(0.25, start + 0.02);
+    gain.gain.exponentialRampToValueAtTime(0.0001, start + 0.2);
+    osc.connect(gain).connect(ctx.destination);
+    osc.start(start);
+    osc.stop(start + 0.2);
+  });
+}
+
+// Start the repeating ring loop (no-op if already ringing or no audio).
+function startRing() {
+  if (ringTimer) return;
+  if (!ensureAudio()) return;
+  playRingOnce();
+  buzz([200, 100, 200]); // a short real buzz as the ring starts
+  ringTimer = setInterval(playRingOnce, 1400); // repeat the two-tone ring
+}
+
+// Stop the ring loop. Safe to call anytime.
+function stopRing() {
+  if (ringTimer) { clearInterval(ringTimer); ringTimer = null; }
+}
+
+// Sync the ringtone to device state: ring only when powered on, unlocked, and
+// the sound profile is "normal" (the same condition that shows the ringing screen).
+function syncRing() {
+  const d = Database.state.device;
+  const shouldRing = d.poweredOn && !d.locked && d.soundProfile === "normal";
+  if (shouldRing) startRing(); else stopRing();
+}
+
+/* ----- real OS notifications (opt-in only) ----- */
+function initNotifications() {
+  const btn = $("#notify-btn");
+  if (!btn) return;
+  // Hide the control entirely if the browser has no Notification API.
+  if (typeof Notification === "undefined") { btn.hidden = true; return; }
+  // If already granted, there's nothing to ask — hide the button.
+  if (Notification.permission === "granted") btn.hidden = true;
+
+  btn.addEventListener("click", async () => {
+    try {
+      const result = await Notification.requestPermission();
+      if (result === "granted") {
+        btn.hidden = true;
+        toast("OS notifications enabled for command replies.", "ok");
+      } else {
+        toast("Notifications not enabled — replies still show in-app.", "warn");
+      }
+    } catch {
+      toast("Notifications are not available in this browser.", "warn");
+    }
+  });
+}
+
+// Surface a command reply as a real OS notification, but only if the user
+// already granted permission. Falls back to nothing (the toast still shows).
+function notify(text) {
+  if (typeof Notification === "undefined") return;
+  if (Notification.permission !== "granted") return;
+  try { new Notification("My Helper", { body: text }); } catch { /* ignore */ }
+}
+
+/* ----- PWA install prompt ----- */
+function initInstall() {
+  const btn = $("#install-btn");
+  if (!btn) return;
+  let deferredPrompt = null;
+
+  // The browser fires this when the app is installable; we stash it and show
+  // our own button instead of the default mini-infobar.
+  window.addEventListener("beforeinstallprompt", (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    // Don't show it if the app is already running as an installed PWA.
+    const installed = window.matchMedia("(display-mode: standalone)").matches;
+    if (!installed) btn.hidden = false;
+  });
+
+  btn.addEventListener("click", async () => {
+    if (!deferredPrompt) return;
+    deferredPrompt.prompt();          // show the real OS install dialog
+    await deferredPrompt.userChoice;  // wait for the user's choice
+    deferredPrompt = null;
+    btn.hidden = true;                // a prompt can only be used once
+  });
+
+  // If it installs successfully, make sure the button is gone.
+  window.addEventListener("appinstalled", () => { btn.hidden = true; });
+}
+
+/* ----- "Works offline" indicator ----- */
+function initOfflineStatus() {
+  const wrap = $("#offline-status");
+  const text = $("#offline-text");
+  if (!wrap || !text) return;
+
+  // Reflect ready/online state: green + "Works offline" once the SW controls
+  // the page; "Offline" when the network is down; "Online" before the SW is ready.
+  const paint = () => {
+    const swReady =
+      typeof navigator !== "undefined" &&
+      navigator.serviceWorker &&
+      navigator.serviceWorker.controller;
+    if (swReady) {
+      wrap.classList.add("ready");
+      text.textContent = navigator.onLine ? "Works offline" : "Offline — cached";
+    } else {
+      wrap.classList.remove("ready");
+      text.textContent = navigator.onLine ? "Online" : "Offline";
+    }
+  };
+  paint();
+  window.addEventListener("online", paint);
+  window.addEventListener("offline", paint);
+  if (navigator.serviceWorker) {
+    navigator.serviceWorker.ready.then(paint).catch(() => {});
+    navigator.serviceWorker.addEventListener("controllerchange", paint);
+  }
+}
+
+/* ----- live status-bar clock (ticks every second) ----- */
+function initLiveClock() {
+  const tick = () => { const c = $("#dev-clock"); if (c) c.textContent = clockTime(); };
+  tick();
+  setInterval(tick, 1000);
+}
+
+/* ----- register the service worker (relative URL → scopes to /my-helper/) ----- */
+function initServiceWorker() {
+  if (typeof navigator === "undefined" || !("serviceWorker" in navigator)) return;
+  // Fire-and-forget; a failure here must never block the app.
+  navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+
+/* ----- pause the ring when the tab is hidden (and resume on return) ----- */
+function initVisibilityPause() {
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) stopRing();
+    else syncRing();
+  });
+}
+
 /* ----- boot: MUST await Database.init() before first render ----- */
 if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", async () => {
@@ -800,6 +1062,13 @@ if (typeof document !== "undefined") {
     initConsole();
     initSetup();
     initReset();
+    // New browser-native polish (each feature-detects and fails silently):
+    initServiceWorker();   // offline caching + installability
+    initInstall();         // "Install app" button
+    initOfflineStatus();   // "Works offline" indicator
+    initNotifications();   // opt-in OS notifications
+    initLiveClock();       // real ticking status-bar clock
+    initVisibilityPause(); // stop the ring when the tab is hidden
     refreshAll();
   });
 }
@@ -810,7 +1079,7 @@ if (typeof document !== "undefined") {
 if (typeof module !== "undefined" && module.exports) {
   module.exports = {
     Database, Validate, Device, handleSMS, parseCommand,
-    hashPassword, verifyPassword, getLiveFix,
+    hashPassword, verifyPassword, getLiveFix, checkPin,
     capReached, bumpCap, resetCap, GENERIC_DENY,
   };
 }

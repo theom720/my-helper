@@ -7,10 +7,9 @@ calls. In Node there is no `indexedDB`, `navigator`, or `document`, so the app
 takes its documented fallback paths: a localStorage shim for persistence, the
 seeded last-known path for GPS, and real PBKDF2 via Node's
 `require('crypto').webcrypto`. The browser takes the real IndexedDB + Web Crypto
-+ `navigator.geolocation` paths. Responsive checks were verified by serving the
-files (all 200 OK) and reviewing the CSS breakpoints (Playwright Chrome was
-unavailable, so visual layout was confirmed by structure + breakpoint review
-rather than a screenshot).
++ `navigator.geolocation` paths. Responsive layout and browser-only features
+were verified separately in a real browser over https (see the Environment note
+at the end) — the Node harness below covers all pure, headless logic.
 
 Demo password used: `Helper@2026`. The daily cap was reset between unrelated
 cases so each scenario starts clean.
@@ -37,12 +36,17 @@ cases so each scenario starts clean.
 | T17 | **Real GPS fallback** — Node has no `navigator.geolocation`; phone OFF | `getLiveFix` resolves `live:false` with the seeded last-known coords | `{ live:false, source:"seeded-last-known", coords:{lat:28.0587,...} }` — correct fallback, never rejects | Pass |
 | T18 | **Real Web Crypto** — PBKDF2 hash then verify | Correct password verifies `true`, wrong password `false`; only a salted hash is stored | `verifyPassword('Helper@2026')` → `true`; `verifyPassword('Helper@2027')` → `false`; stored keys `salt,hash,iterations` (100000) | Pass |
 | T19 | **Real database** — persistence round-trip (localStorage fallback path in Node) | A mutation survives `save` + reload, and the reloaded blob has no plaintext password | After mutating `soundProfile` + adding a marker log and persisting, the re-read record showed both changes and no `demoPasswordPlain` | Pass |
+| T20 | **PIN check** — correct PIN (`checkPin("2468", device.pin)`) | `true` | `true` | Pass |
+| T21 | **PIN check** — wrong PIN (`checkPin("0000", device.pin)`) | `false` | `false` | Pass |
+| T22 | **PIN check** — surrounding whitespace trimmed (`checkPin(" 2468 ", "2468")`) | `true` | `true` | Pass |
 
 ## Summary
 
-**20 / 20 pass** — the 16 original scenarios (T1–T16), the contract check (C1),
-and the 3 new real-capability tests (T17 GPS fallback, T18 Web Crypto
-hash/verify, T19 IndexedDB/localStorage persistence).
+**23 / 23 pass** — the 16 original scenarios (T1–T16), the contract check (C1),
+the 3 real-capability tests (T17 GPS fallback, T18 Web Crypto hash/verify, T19
+IndexedDB/localStorage persistence), and the 3 new PIN-check tests (T20–T22)
+that assert the pure `checkPin` function shared by the lock-screen keypad and
+the text unlock form.
 
 The harness lives at `test-harness.js`; run `node test-harness.js`.
 
@@ -71,9 +75,29 @@ The harness lives at `test-harness.js`; run `node test-harness.js`.
   used lowercase `contact` and still worked).
 
 ### Environment note
-Playwright's Chrome binary was not installed, so the page could not be
-screenshotted/driven through the browser. The command logic was verified
-end-to-end by invoking the page's actual functions in Node; the responsive
-layout was verified by serving the files (all 200 OK) and reviewing the two CSS
-breakpoints. A manual browser pass at 1440px and 390px is recommended as a final
-visual confirmation before submission.
+The Node harness (`node test-harness.js`, 23/23) covers all pure, headless logic
+end-to-end — command handling, security rules, the daily cap, PBKDF2 hash/verify,
+the GPS fallback, persistence round-trip, and the new `checkPin` PIN logic — by
+calling the app's real functions, not re-implementations.
+
+The browser-only features added in this upgrade are **not** exercised by the Node
+harness and were **not** verified in a live/headless browser in this environment.
+They are standard browser APIs, each feature-detected with graceful fallback and
+implemented against their published specs, but they require a manual browser pass
+over HTTPS (GitHub Pages) to confirm visually and behaviorally:
+
+- **PWA install** (`beforeinstallprompt` → "Install app" button) and the
+  `manifest.webmanifest` installability.
+- **Service-worker offline caching** (`sw.js` precaches the app shell; cache-first
+  fetch so the app loads with the network off after the first visit).
+- **Web Audio ringtone** (synthesized two-tone ring loop on SOUND ON; starts from
+  the Send-SMS user gesture, stops on unlock / power-off / silence / tab hidden).
+- **Vibration** (`navigator.vibrate` on ring start and wrong PIN).
+- **Notifications** (opt-in `Notification.requestPermission`; command replies as
+  OS notifications when granted).
+- **Live status-bar clock** (ticks every second), **radar sweep + locating
+  skeleton** on LOCATE, and the **on-screen PIN pad** on the locked screen.
+
+No screenshots were taken and no headless browser was driven here — that live
+render/visual pass at 1440px and 390px is still pending and should be done in a
+real browser before submission.

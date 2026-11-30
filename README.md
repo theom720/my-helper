@@ -7,10 +7,12 @@ only SMS/cellular.
 
 > **Demo environment.** Real browser capabilities are used wherever a static
 > site allows: live **GPS** location (with permission), **Web Crypto** (PBKDF2)
-> password hashing, and **IndexedDB** storage. Only the parts that genuinely
-> need a backend are **simulated** — real SMS carrier transport and a
-> server-side database. No real secrets are stored (the owner password is kept
-> only as a salted hash).
+> password hashing, **IndexedDB** storage, an installable **offline PWA**
+> (service worker), a synthesized **Web Audio ringtone**, device **vibration**,
+> and optional real **OS notifications**. Only the parts that genuinely need a
+> backend are **simulated** — real SMS carrier transport and a server-side
+> database. No real secrets are stored (the owner password is kept only as a
+> salted hash).
 
 ## Purpose
 
@@ -83,11 +85,35 @@ Or just open `index.html` directly in a browser. Then:
   "USF Library, Tampa, FL". Sample contacts include two "Sam" entries to show
   multiple-match handling.
 
+## Installable & offline (PWA)
+
+- A `manifest.webmanifest` + `sw.js` service worker make the app **installable**
+  (an "Install app" button appears when the browser offers it) and fully
+  **offline-capable**: the service worker precaches the app shell and serves it
+  cache-first, so after the first visit the app loads with the network off.
+- A "Works offline" indicator in the header turns green once the service worker
+  controls the page.
+
+## Real device feedback
+
+- **SOUND ON** plays a genuine, synthesized **two-tone ringtone** via the Web
+  Audio API (started from the Send-SMS user gesture to satisfy autoplay rules),
+  and stops on unlock / power-off / silence / when the tab is hidden.
+- **Vibration** (`navigator.vibrate`) fires on ring start and on a wrong PIN,
+  where the device/browser supports it.
+- **Notifications** are **opt-in** — an "Enable notifications" button asks for
+  permission on click (never on load); when granted, command replies also surface
+  as real OS notifications.
+- The locked screen has a **functional PIN pad** (and the text unlock field);
+  both route through one shared `checkPin` verify.
+
 ## Limitations
 
 - **Real in this demo:** client-side password hashing (Web Crypto / PBKDF2), an
-  optional live location fix (browser Geolocation), and a real in-browser
-  database (IndexedDB).
+  optional live location fix (browser Geolocation), a real in-browser database
+  (IndexedDB), an installable **offline PWA** (service-worker app-shell caching),
+  a synthesized **Web Audio ringtone**, device **vibration**, and optional real
+  **OS notifications** — all feature-detected with graceful fallback.
 - **Still simulated** — a static GitHub Pages site has no backend: real SMS
   carrier send/receive and a server-side database (e.g., MySQL) are not
   connected, and data is not shared across devices or browsers.
