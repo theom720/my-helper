@@ -39,14 +39,16 @@ cases so each scenario starts clean.
 | T20 | **PIN check** — correct PIN (`checkPin("2468", device.pin)`) | `true` | `true` | Pass |
 | T21 | **PIN check** — wrong PIN (`checkPin("0000", device.pin)`) | `false` | `false` | Pass |
 | T22 | **PIN check** — surrounding whitespace trimmed (`checkPin(" 2468 ", "2468")`) | `true` | `true` | Pass |
+| T23 | **Login** — correct password unlocks the app (verified against the stored PBKDF2 hash) | App is revealed | `Login correct password unlocks` | Pass |
+| T24 | **Login** — wrong password is rejected; user can retry (no lockout) | Stays on login with an error | `Login wrong password rejected` | Pass |
 
 ## Summary
 
-**23 / 23 pass** — the 16 original scenarios (T1–T16), the contract check (C1),
+**25 / 25 pass** — the 16 original scenarios (T1–T16), the contract check (C1),
 the 3 real-capability tests (T17 GPS fallback, T18 Web Crypto hash/verify, T19
-IndexedDB/localStorage persistence), and the 3 new PIN-check tests (T20–T22)
-that assert the pure `checkPin` function shared by the lock-screen keypad and
-the text unlock form.
+IndexedDB/localStorage persistence), the 3 PIN-check tests (T20–T22) for the
+shared `checkPin` function, and the 2 login tests (T23 correct password unlocks,
+T24 wrong password rejected) that reuse the stored PBKDF2 hash verification.
 
 The harness lives at `test-harness.js`; run `node test-harness.js`.
 
