@@ -218,6 +218,18 @@ const PW = "Helper@2026";
   check("T22", "checkPin trims whitespace", "true",
     String(checkPin(" 2468 ", "2468")), checkPin(" 2468 ", "2468") === true);
 
+  /* ---- NEW: owner login gate verify (same PBKDF2 path the login form uses) ---- */
+
+  // T23 — correct owner password unlocks (verifies true against stored hash).
+  const okLogin = await verifyPassword(PW, Database.state.userDetails.pw);
+  check("T23", "Login correct password unlocks", "true",
+    String(okLogin), okLogin === true);
+
+  // T24 — wrong owner password is rejected.
+  const badLogin = await verifyPassword("WrongPass@1", Database.state.userDetails.pw);
+  check("T24", "Login wrong password rejected", "false",
+    String(badLogin), badLogin === false);
+
   console.log(`\n================  ${passed} / ${passed + failed} passed  ================`);
   if (failed) process.exit(1);
 })().catch((err) => {

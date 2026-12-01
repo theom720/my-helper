@@ -176,3 +176,44 @@ wrong PIN → `false` (T21), surrounding whitespace trimmed → `true` (T22). Th
 visual pad behavior (shake on wrong PIN, auto-submit, vibration) is a browser
 feature, feature-detected with fallback and **pending a manual browser pass** —
 not verified headlessly here.
+
+---
+
+## Entry 6 — Owner login gate reusing the existing PBKDF2 verify (`app.js`, `index.html`, `styles.css`)
+
+**Prompt / step.** "Add an owner Login screen (the UML *Login* use case) as a
+full-screen gate shown on load. Correct owner password unlocks; wrong password
+shows an inline error and lets the user retry. Add a header *Lock* button that
+re-shows the gate. Reuse the existing real password check — do not add a weaker
+one — and keep the diff minimal without touching the SMS command flow."
+
+**Constraint.** The login must route through the same verification as the SMS
+path (`Validate.validateRequirement` → `verifyPassword`, PBKDF2, case-sensitive)
+— no second, weaker compare. Auth has to run *after* `Database.init()` seeds the
+password hash. No new dependency; existing classes/variables reused.
+
+**Resulting code.** A `#login-gate` overlay in `index.html` (logo, title, demo
+badge, a `#login-password` field defaulting to the demo password, a
+`Demo password:` hint, `#login-error`, an `Unlock` submit, and an *Enter demo*
+button), plus a `#lock-btn` in the header. `initLogin()` wires one submit
+handler that `await`s `Validate.validateRequirement(pw.value)` and hides the gate
+on success or shows the inline error on failure; the *Enter demo* button fills
+the demo password and calls `form.requestSubmit()` so it runs the **same** verify
+path, and *Lock* re-shows the gate. `initLogin()` is called in the
+`DOMContentLoaded` sequence right after `initReset()`, i.e. after
+`await Database.init()`. A small appended CSS block styles the overlay, reusing
+the existing `--red`, `.card`, `.btn`, and dark-gradient conventions.
+
+**Reviewed / fixed.** First instinct was a local string compare in the login
+handler; I dropped it and routed through `Validate.validateRequirement` instead,
+so there is exactly one real (PBKDF2, case-sensitive) verify and the *Enter demo*
+button reuses it via `requestSubmit()` rather than duplicating the logic. I also
+made the error element `display:none` by default with a `.show` class so a stale
+error never lingers between attempts, and confirmed the gate is wired after
+`Database.init()` so the seeded hash exists when the first login runs.
+
+**Verified.** Extended the Node harness to 25 checks: T23 asserts
+`verifyPassword("Helper@2026", userDetails.pw) === true` (correct password
+unlocks) and T24 asserts a wrong password → `false`. `node test-harness.js`
+reports **25/25**. The visual overlay, focus handling, and *Lock* re-show are
+browser behaviors **pending a manual browser pass** — not driven headlessly here.

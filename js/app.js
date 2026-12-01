@@ -834,6 +834,28 @@ function initReset() {
   });
 }
 
+/* ----- owner login gate: one verify path (Validate.validateRequirement → PBKDF2) ----- */
+function initLogin() {
+  const gate = $("#login-gate");
+  const form = $("#login-form");
+  const pw = $("#login-password");
+  const demo = $("#login-demo");
+  const err = $("#login-error");
+  const lock = $("#lock-btn");
+  if (!gate || !form) return;
+  const showGate = () => { gate.hidden = false; err.classList.remove("show"); pw.focus(); };
+  const hideGate = () => { gate.hidden = true; };
+  form.addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const ok = await Validate.validateRequirement(pw.value); // case-sensitive PBKDF2 verify
+    if (ok) { err.classList.remove("show"); hideGate(); }
+    else { err.textContent = "Incorrect password — try again."; err.classList.add("show"); }
+  });
+  demo.addEventListener("click", () => { pw.value = "Helper@2026"; form.requestSubmit(); });
+  lock.addEventListener("click", showGate);
+  showGate(); // start locked
+}
+
 /* ======================================================================
  *  Real browser-native feedback: PIN pad, ringtone (Web Audio), vibration,
  *  notifications, install prompt, offline indicator, live clock, radar sweep.
@@ -1062,6 +1084,7 @@ if (typeof document !== "undefined") {
     initConsole();
     initSetup();
     initReset();
+    initLogin();           // owner login gate (after Database.init seeds the pw hash)
     // New browser-native polish (each feature-detects and fails silently):
     initServiceWorker();   // offline caching + installability
     initInstall();         // "Install app" button

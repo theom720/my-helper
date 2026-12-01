@@ -560,3 +560,35 @@ code {
   .pin-pad { max-width: 170px; gap: 7px; }
   .pin-key { height: 42px; font-size: 16px; }
 }
+
+/* ============ owner login gate ============ */
+.login-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(255,176,32,.10), transparent 60%),
+    rgba(11, 13, 17, .92);
+}
+.login-gate[hidden] { display: none; }
+.login-card {
+  width: 100%;
+  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.login-card h1 { margin: 4px 0 0; }
+.login-card form { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 8px; }
+.login-card input { width: 100%; }
+.login-card .hint { margin: 0; }
+.login-card .btn-row { display: flex; gap: 10px; }
+.login-card .btn-row .btn { flex: 1; }
+#login-error { display: none; margin: 0; color: var(--red); font-size: .9rem; }
+#login-error.show { display: block; }

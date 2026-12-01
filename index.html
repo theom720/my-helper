@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>My Helper — Lost-Phone Recovery Console (Demo)</title>
-  <meta name="description" content="Browser-native demo of 'My Helper', an SMS-driven lost-phone recovery app. Real GPS, real crypto, real IndexedDB; SMS transport is simulated." />
+  <title>My Helper — Lost-Phone Recovery over SMS</title>
+  <meta name="description" content="Recover a lost phone by texting it commands — locate, lock, silence, or pull a contact. Browser-only PWA, no server needed." />
   <!-- ONE Google Font (allowed): Space Grotesk for display, used via CSS var. -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -17,10 +17,46 @@
   <meta name="theme-color" content="#0b0d11" />
   <!-- iOS home-screen icon (iOS ignores the manifest icons, so point it here). -->
   <link rel="apple-touch-icon" href="assets/icon.svg" />
+  <link rel="icon" type="image/svg+xml" href="assets/icon.svg" />
+  <meta property="og:title" content="My Helper — Lost-Phone Recovery over SMS" />
+  <meta property="og:description" content="Recover a lost phone by texting it commands — locate, lock, silence, or pull a contact. Browser-only PWA, no server needed." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://theom720.github.io/my-helper/" />
+  <meta property="og:image" content="https://theom720.github.io/my-helper/assets/screenshots/og.png" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="My Helper — Lost-Phone Recovery over SMS" />
+  <meta name="twitter:description" content="Recover a lost phone by texting it commands — locate, lock, silence, or pull a contact. Browser-only PWA, no server needed." />
+  <meta name="twitter:image" content="https://theom720.github.io/my-helper/assets/screenshots/og.png" />
 </head>
 <body>
   <!-- Toast host (command results pop here) -->
   <div id="toasts" class="toast-host" aria-live="polite" aria-atomic="false"></div>
+
+  <!-- Owner login gate: covers the app until the owner password unlocks it.
+       Reuses the real PBKDF2 verify (Validate.validateRequirement). -->
+  <div id="login-gate" class="login-gate">
+    <div class="card login-card">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="My Helper logo">
+          <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2.5"/>
+          <circle cx="24" cy="24" r="5.5" fill="currentColor"/>
+          <path d="M24 4 L24 10 M24 38 L24 44 M4 24 L10 24 M38 24 L44 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+        </svg>
+      </span>
+      <h1>My Helper</h1>
+      <span class="demo-badge" title="This is a demonstration build">Demo environment</span>
+      <form id="login-form">
+        <label class="sr-only" for="login-password">Owner password</label>
+        <input id="login-password" type="password" value="Helper@2026" autocomplete="off" />
+        <p class="hint">Demo password: Helper@2026</p>
+        <p id="login-error" role="alert"></p>
+        <div class="btn-row">
+          <button id="login-submit" type="submit" class="btn primary">Unlock</button>
+          <button id="login-demo" type="button" class="btn">Enter demo</button>
+        </div>
+      </form>
+    </div>
+  </div>
 
   <!-- Branded header -->
   <header class="masthead">
@@ -43,6 +79,7 @@
       </span>
       <!-- Install button: hidden until the browser fires beforeinstallprompt. -->
       <button id="install-btn" type="button" class="btn install-btn" hidden>Install app</button>
+      <button id="lock-btn" type="button" class="btn small-btn">Lock</button>
     </div>
     <nav class="tabs" role="tablist" aria-label="Sections">
       <button class="tab active" role="tab" aria-selected="true" data-tab="panel-setup">Setup</button>
