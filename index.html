@@ -156,6 +156,7 @@
       <button class="tab" role="tab" aria-selected="false" data-tab="panel-console">Recovery console</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="panel-history">History &amp; privacy</button>
       <button class="tab" role="tab" aria-selected="false" data-tab="panel-guide">Demo guide</button>
+      <button class="tab" role="tab" aria-selected="false" data-tab="panel-commands">Commands</button>
     </nav>
   </header>
 
@@ -422,6 +423,48 @@
           <li>Every command must carry the password — wrong/missing gives a generic, non-committal reply (never confirms what was wrong) and is logged.</li>
           <li>Maximum 3 commands per day; the 4th is refused. "Reset daily count" clears it.</li>
           <li>Valid-but-impossible requests (LOCK / SOUND ON / SOUND OFF while off) tell you why they could not complete.</li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ COMMANDS REFERENCE ============ -->
+    <section id="panel-commands" class="panel" role="tabpanel" aria-label="Commands reference">
+      <div class="card">
+        <h2>Commands</h2>
+        <p class="muted small">Text the lost phone from any other phone. Format: <code>&lt;password&gt; &lt;COMMAND&gt; [name]</code>. The keyword is case-insensitive; the password must match exactly.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0;">
+        <div class="card">
+          <h3>Locate</h3>
+          <p><code>Helper@2026 LOCATE</code></p>
+          <p class="muted small">Returns a live GPS fix when you allow it, or the seeded last-known spot if you deny it or the phone is off.</p>
+        </div>
+        <div class="card">
+          <h3>Sound on</h3>
+          <p><code>Helper@2026 SOUND ON</code></p>
+          <p class="muted small">Ends silent mode and rings the phone at normal volume. Needs the phone on.</p>
+        </div>
+        <div class="card">
+          <h3>Sound off</h3>
+          <p><code>Helper@2026 SOUND OFF</code></p>
+          <p class="muted small">Silences the ringer again and stops the ringtone.</p>
+        </div>
+        <div class="card">
+          <h3>Lock</h3>
+          <p><code>Helper@2026 LOCK</code></p>
+          <p class="muted small">Locks the screen remotely. Only the device PIN unlocks it.</p>
+        </div>
+        <div class="card">
+          <h3>Contact</h3>
+          <p><code>Helper@2026 CONTACT Taylor</code></p>
+          <p class="muted small">Sends a contact's number back by name. Lists all of them if several match.</p>
+        </div>
+      </div>
+      <div class="card">
+        <h3>Rules</h3>
+        <ul class="bullets">
+          <li>Every command carries the password. A wrong one gets the same generic reply every time and is still logged.</li>
+          <li>Three commands a day. The fourth is refused until you reset the daily count.</li>
         </ul>
       </div>
     </section>
