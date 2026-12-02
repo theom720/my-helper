@@ -352,7 +352,7 @@ const Device = {
 
     const coordStr = `${fix.coords.lat.toFixed(5)}, ${fix.coords.lon.toFixed(5)} (±${fix.coords.accuracy}m)`;
     if (fix.live) {
-      return { ok: true, text: `Real live fix — ${fix.label} · ${coordStr}`, fix };
+      return { ok: true, text: `Real live fix: ${fix.label} · ${coordStr}`, fix };
     }
     if (!d.poweredOn) {
       return {
@@ -370,17 +370,17 @@ const Device = {
   modifySoundProfile() {
     const d = Database.state.device;
     if (!d.poweredOn) {
-      return { ok: false, text: "Could not turn sound on — the phone is powered OFF." };
+      return { ok: false, text: "Could not turn sound on. The phone is powered off." };
     }
     d.soundProfile = "normal";
     Database.save();
-    return { ok: true, text: "Sound turned ON — ringer set to normal." };
+    return { ok: true, text: "Sound turned ON. Ringer set to normal." };
   },
   silencePhone() {
     // SOUND OFF: set silent and stop any active ringtone. Guard: phone must be on.
     const d = Database.state.device;
     if (!d.poweredOn) {
-      return { ok: false, text: "Could not silence — the phone is powered OFF." };
+      return { ok: false, text: "Could not silence. The phone is powered off." };
     }
     d.soundProfile = "silent";
     Database.save();
@@ -388,12 +388,12 @@ const Device = {
     // in Node (the harness only tests Device state, not Web Audio). Guard it here
     // so this method works in both environments without errors.
     if (typeof stopRing === "function") stopRing();
-    return { ok: true, text: "Silent mode on — ringer turned off." };
+    return { ok: true, text: "Silent mode on. Ringer turned off." };
   },
   lockMobile() {
     const d = Database.state.device;
     if (!d.poweredOn) {
-      return { ok: false, text: "Could not lock — the phone is powered OFF." };
+      return { ok: false, text: "Could not lock. The phone is powered off." };
     }
     d.locked = true;
     Database.save();
@@ -414,7 +414,7 @@ const Device = {
     }
     if (hits.length > 1) {
       const list = hits.map((c) => `${c.name}: ${c.number}`).join("  |  ");
-      return { ok: true, text: `Multiple matches — ${list}` };
+      return { ok: true, text: `Multiple matches: ${list}` };
     }
     return { ok: true, text: `${hits[0].name}: ${hits[0].number}` };
   },
@@ -479,7 +479,7 @@ async function handleSMS(fromNumber, text) {
   // Rule #2: daily cap of 3 valid commands.
   if (capReached()) {
     logFailure("Daily command cap reached (3/day).", text);
-    const msg = "Daily limit reached — only 3 commands are allowed per day. Try again tomorrow.";
+    const msg = "Daily limit reached. Only 3 commands are allowed per day. Try again tomorrow.";
     logMessage(fromNumber, msg, "out");
     return { reply: msg, kind: "warn" };
   }
@@ -633,7 +633,7 @@ function showLocating() {
   if (!panel) return;
   panel.classList.add("show", "locating"); // .locating runs the radar sweep + skeleton
   const addr = $("#map-addr"); if (addr) addr.textContent = "Locating…";
-  const coords = $("#map-coords"); if (coords) coords.textContent = "— , —";
+  const coords = $("#map-coords"); if (coords) coords.textContent = "no fix yet";
 }
 
 /* ----- map panel (LOCATE result) ----- */
@@ -782,7 +782,7 @@ function initConsole() {
       buzz([40, 30, 40]);
       const pad = $("#pin-pad");
       if (pad) { pad.classList.remove("shake"); void pad.offsetWidth; pad.classList.add("shake"); }
-      toast("Wrong PIN — phone stays locked.", "warn");
+      toast("Wrong PIN. Phone stays locked.", "warn");
     }
     $("#pin-input").value = "";
     refreshAll();
@@ -878,7 +878,7 @@ function initSetup() {
       contact: $("#feat-contact").checked,
     };
     Database.save();
-    logActivity("SETUP completed — owner registered and password hashed (PBKDF2).");
+    logActivity("SETUP completed. Owner registered and password hashed (PBKDF2).");
 
     $("#setup-done").className = "reply show ok";
     $("#setup-done").textContent =
@@ -918,7 +918,7 @@ function initLogin() {
     e.preventDefault();
     const ok = await Validate.validateRequirement(pw.value); // case-sensitive PBKDF2 verify
     if (ok) { err.classList.remove("show"); hideGate(); }
-    else { err.textContent = "Incorrect password — try again."; err.classList.add("show"); }
+    else { err.textContent = "Incorrect password. Try again."; err.classList.add("show"); }
   });
   demo.addEventListener("click", () => { pw.value = "Helper@2026"; form.requestSubmit(); });
   lock.addEventListener("click", showGate);
@@ -1049,7 +1049,7 @@ function initNotifications() {
         btn.hidden = true;
         toast("OS notifications enabled for command replies.", "ok");
       } else {
-        toast("Notifications not enabled — replies still show in-app.", "warn");
+        toast("Notifications not enabled. Replies still show in-app.", "warn");
       }
     } catch {
       toast("Notifications are not available in this browser.", "warn");
@@ -1108,7 +1108,7 @@ function initOfflineStatus() {
       navigator.serviceWorker.controller;
     if (swReady) {
       wrap.classList.add("ready");
-      text.textContent = navigator.onLine ? "Works offline" : "Offline — cached";
+      text.textContent = navigator.onLine ? "Works offline" : "Offline (cached)";
     } else {
       wrap.classList.remove("ready");
       text.textContent = navigator.onLine ? "Online" : "Offline";

@@ -20,13 +20,13 @@ cases so each scenario starts clean.
 | T2 | `LOCATE` while phone OFF | Returns last-known only, labeled seeded, with coords | `Phone is powered OFF. Seeded last-known location: USF Library, 4101 USF Cedar Dr, Tampa, FL · 28.05870, -82.41390 (±35m)` | Pass |
 | T3 | Wrong password + `LOCATE` | Generic non-committal reply; failed-attempt logged | `Request received. If the details are correct, the action will be carried out.` and `failedLog` length incremented to 1 | Pass |
 | T4 | `CONTACT Taylor` (single match) | One contact number | `Taylor: +1-813-555-0101` | Pass |
-| T5 | `contact Sam` (lowercase keyword, two matches) | All matches listed; keyword case-insensitive | `Multiple matches — Sam: +1-813-555-0104  |  Sam: +1-727-555-0199` | Pass |
+| T5 | `contact Sam` (lowercase keyword, two matches) | All matches listed; keyword case-insensitive | `Multiple matches: Sam: +1-813-555-0104  |  Sam: +1-727-555-0199` | Pass |
 | T6 | `CONTACT Zzz` (no match) | Empty-state "can't be found" reply | `No contact named "Zzz" was found.` | Pass |
-| T7 | `LOCK` while phone OFF | Cannot-fulfill notice with reason | `Could not lock — the phone is powered OFF.` | Pass |
-| T8 | 4th command in the same day | Refused — daily cap reached | `Daily limit reached — only 3 commands are allowed per day. Try again tomorrow.` | Pass |
+| T7 | `LOCK` while phone OFF | Cannot-fulfill notice with reason | `Could not lock. The phone is powered off.` | Pass |
+| T8 | 4th command in the same day | Refused — daily cap reached | `Daily limit reached. Only 3 commands are allowed per day. Try again tomorrow.` | Pass |
 | T9 | SETUP with weak password `abc` | Validation error returned | `["Password must be 8+ chars with upper, lower, number, and special character."]` | Pass |
 | T10 | SETUP with strong password `Helper@2026` | Accepted (valid) | `true` | Pass |
-| T11 | `SOUND ON` while phone ON | Ringer set to normal | `Sound turned ON — ringer set to normal.`; device `soundProfile` = `normal` | Pass |
+| T11 | `SOUND ON` while phone ON | Ringer set to normal | `Sound turned ON. Ringer set to normal.`; device `soundProfile` = `normal` | Pass |
 | T12 | `LOCK` while phone ON | Device locked; existing PIN revealed | `Phone locked. It can be unlocked with the existing PIN (2468).`; device `locked` = `true` | Pass |
 | T13 | Wrong password — exact-match (case) | Case-sensitive: `helper@2026` ≠ `Helper@2026` → generic deny + logged | `Request received. If the details are correct, the action will be carried out.` | Pass |
 | T14 | Responsive @ 1440px desktop | Two-panel console side-by-side, 1200px centered container | Container max-width 1200px; `.console`/`.grid-logs` keep multi-column (no breakpoint applies above 860px) — confirmed by CSS review | Pass |
