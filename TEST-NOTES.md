@@ -42,10 +42,19 @@ cases so each scenario starts clean.
 | T23 | **Login** — correct password unlocks the app (verified against the stored PBKDF2 hash) | App is revealed | `Login correct password unlocks` | Pass |
 | T24 | **Login** — wrong password is rejected; user can retry (no lockout) | Stays on login with an error | `Login wrong password rejected` | Pass |
 | T25 | **SOUND OFF** — after SOUND ON sets profile to `normal`, SOUND OFF sets `soundProfile` back to `"silent"` and returns a success reply | `soundProfile=silent`; reply contains "Silent mode" | `Silent mode on — ringer turned off.`; device `soundProfile` = `"silent"`; `kind` = `"ok"` | Pass |
+| T26 | Register rejects a weak or incomplete signup | ok:false with errors | errors returned, account not created | Pass |
+| T27 | Register accepts a valid signup and verifies it by PBKDF2 hash | right password true, wrong false, role owner | as expected | Pass |
+| T28 | Delete a registered account | removed from the list | gone | Pass |
+| T29 | Admin reset needs the admin credential, then resets the password | wrong admin blocked, right admin resets, new password verifies | as expected | Pass |
+| T30 | setStatus suspends an account | status becomes suspended | suspended | Pass |
+| T31 | setStatus reactivates an account | status becomes active | active | Pass |
+| T32 | resetDailyLimit zeroes the daily count | count 0 | 0 | Pass |
+| T33 | stats() counts today's requests and accounts at the daily limit | correct totals | matches | Pass |
+| T34 | stats() counts today's failed attempts | correct total | matches | Pass |
 
 ## Summary
 
-**26 / 26 pass** — the 16 original scenarios (T1–T16), the contract check (C1),
+**35 / 35 pass** — the 16 original scenarios (T1–T16), the contract check (C1),
 the 3 real-capability tests (T17 GPS fallback, T18 Web Crypto hash/verify, T19
 IndexedDB/localStorage persistence), the 3 PIN-check tests (T20–T22) for the
 shared `checkPin` function, and the 2 login tests (T23 correct password unlocks,
