@@ -19,7 +19,7 @@
 "use strict";
 
 // Change this string whenever the app files change, to force a fresh cache.
-const CACHE = "my-helper-v1";
+const CACHE = "my-helper-v2";
 
 // The app shell: paths are relative so the worker scopes correctly under
 // /my-helper/ on GitHub Pages. "./" is the start URL (index.html).
