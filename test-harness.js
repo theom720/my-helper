@@ -30,16 +30,53 @@ globalThis.localStorage = {
 const fs = require("fs");
 const path = require("path");
 
+// The app is now split across several classic <script> files that in the
+// browser share one global scope. Node gives each require()d file its own module
+// scope, so after loading each one we publish its exports onto globalThis — the
+// same way the browser would have them as window globals — before the next file
+// that depends on them is loaded. Order mirrors index.html: data → storage →
+// models → commands.
+
 const { SEED } = require("./js/data.js");
 globalThis.SEED = SEED;
 
-// app.js's module.exports guard hands us the real API (and it feature-detects
-// Node: webcrypto for crypto, no indexedDB/navigator → localStorage/seed paths).
+const storage = require("./js/storage.js");
+Object.assign(globalThis, {
+  Database: storage.Database,
+  hashPassword: storage.hashPassword,
+  verifyPassword: storage.verifyPassword,
+  STORE_KEY: storage.STORE_KEY,
+  PBKDF2_ITERATIONS: storage.PBKDF2_ITERATIONS,
+});
+
+const models = require("./js/models.js");
+Object.assign(globalThis, {
+  User: models.User,
+  Device: models.Device,
+  Validate: models.Validate,
+  getLiveFix: models.getLiveFix,
+  now: models.now,
+  stamp: models.stamp,
+  clockTime: models.clockTime,
+  todayKey: models.todayKey,
+});
+
+const commands = require("./js/commands.js");
+Object.assign(globalThis, {
+  handleSMS: commands.handleSMS,
+  parseCommand: commands.parseCommand,
+  checkPin: commands.checkPin,
+  resetCap: commands.resetCap,
+  capReached: commands.capReached,
+  bumpCap: commands.bumpCap,
+  GENERIC_DENY: commands.GENERIC_DENY,
+});
+
+// Local bindings the checks below destructure directly.
 const {
   Database, Validate, Device, handleSMS,
   getLiveFix, verifyPassword, hashPassword, resetCap, checkPin, GENERIC_DENY,
-} = require("./js/app.js");
-globalThis.GENERIC_DENY = GENERIC_DENY; // some checks reference it via global
+} = globalThis;
 
 /* --- tiny assert harness --- */
 let passed = 0, failed = 0;

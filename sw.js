@@ -19,10 +19,9 @@
 "use strict";
 
 // Change this string whenever the app files change, to force a fresh cache.
-// v4: added the public landing screen (lives inside the already-cached
-// index.html / css / js shell, so no new shell file is needed — just a bump
-// so existing clients pull the updated shell).
-const CACHE = "my-helper-v4";
+// v5: split the monolith js/app.js into storage/models/commands + ui/* modules,
+// so the shell now lists every js file that index.html loads.
+const CACHE = "my-helper-v5";
 
 // The app shell: paths are relative so the worker scopes correctly under
 // /my-helper/ on GitHub Pages. "./" is the start URL (index.html).
@@ -31,6 +30,17 @@ const SHELL = [
   "index.html",
   "css/styles.css",
   "js/data.js",
+  "js/storage.js",
+  "js/models.js",
+  "js/commands.js",
+  "js/ui/helpers.js",
+  "js/ui/history.js",
+  "js/ui/device.js",
+  "js/ui/console.js",
+  "js/ui/setup.js",
+  "js/ui/login.js",
+  "js/ui/landing.js",
+  "js/ui/pwa.js",
   "js/app.js",
   "manifest.webmanifest",
   "assets/icon.svg",
