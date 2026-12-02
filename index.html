@@ -161,8 +161,8 @@
             </label>
             <div class="quick-row" aria-label="Quick commands">
               <button type="button" class="quick" data-cmd="LOCATE">LOCATE</button>
-              <button type="button" class="quick" data-cmd="SOUND ON">SOUND ON</button>
-              <button type="button" class="quick" data-cmd="LOCK">LOCK</button>
+              <button type="button" class="quick" id="chip-sound" data-cmd="SOUND ON">SOUND ON</button>
+              <button type="button" class="quick" id="chip-lock" data-cmd="LOCK">LOCK</button>
               <button type="button" class="quick" data-cmd="CONTACT Taylor">CONTACT Taylor</button>
               <button type="button" class="quick" data-cmd="CONTACT Sam">CONTACT Sam</button>
             </div>
@@ -334,6 +334,7 @@
         <table class="data">
           <tr><th>LOCATE</th><td>Real live GPS fix if granted; seeded last-known if denied or the phone is off.</td></tr>
           <tr><th>SOUND ON</th><td>Ends silent mode and sets the ringer to normal (needs phone on).</td></tr>
+          <tr><th>SOUND OFF</th><td>Ends ring / returns to silent mode; stops the ringtone (needs phone on).</td></tr>
           <tr><th>LOCK</th><td>Locks the device; the existing PIN unlocks it (needs phone on).</td></tr>
           <tr><th>CONTACT &lt;name&gt;</th><td>Returns matching number(s); lists all if several match; says so if none.</td></tr>
         </table>
@@ -350,7 +351,7 @@
         <ul class="bullets">
           <li>Every command must carry the password — wrong/missing gives a generic, non-committal reply (never confirms what was wrong) and is logged.</li>
           <li>Maximum 3 commands per day; the 4th is refused. "Reset daily count" clears it.</li>
-          <li>Valid-but-impossible requests (LOCK / SOUND ON while off) tell you why they could not complete.</li>
+          <li>Valid-but-impossible requests (LOCK / SOUND ON / SOUND OFF while off) tell you why they could not complete.</li>
         </ul>
       </div>
     </section>

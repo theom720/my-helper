@@ -230,6 +230,15 @@ const PW = "Helper@2026";
   check("T24", "Login wrong password rejected", "false",
     String(badLogin), badLogin === false);
 
+  // T25 — SOUND OFF: after SOUND ON sets profile to normal, SOUND OFF returns it to silent.
+  resetCap();
+  d().soundProfile = "normal"; // start with ringer on (as SOUND ON would leave it)
+  r = await handleSMS(FROM, `${PW} SOUND OFF`);
+  check("T25", "SOUND OFF sets profile to silent + success reply",
+    "soundProfile=silent + reply contains 'Silent mode'",
+    r.reply,
+    contains(r.reply, "Silent mode") && d().soundProfile === "silent" && r.kind === "ok");
+
   console.log(`\n================  ${passed} / ${passed + failed} passed  ================`);
   if (failed) process.exit(1);
 })().catch((err) => {

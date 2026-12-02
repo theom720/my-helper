@@ -41,14 +41,16 @@ cases so each scenario starts clean.
 | T22 | **PIN check** — surrounding whitespace trimmed (`checkPin(" 2468 ", "2468")`) | `true` | `true` | Pass |
 | T23 | **Login** — correct password unlocks the app (verified against the stored PBKDF2 hash) | App is revealed | `Login correct password unlocks` | Pass |
 | T24 | **Login** — wrong password is rejected; user can retry (no lockout) | Stays on login with an error | `Login wrong password rejected` | Pass |
+| T25 | **SOUND OFF** — after SOUND ON sets profile to `normal`, SOUND OFF sets `soundProfile` back to `"silent"` and returns a success reply | `soundProfile=silent`; reply contains "Silent mode" | `Silent mode on — ringer turned off.`; device `soundProfile` = `"silent"`; `kind` = `"ok"` | Pass |
 
 ## Summary
 
-**25 / 25 pass** — the 16 original scenarios (T1–T16), the contract check (C1),
+**26 / 26 pass** — the 16 original scenarios (T1–T16), the contract check (C1),
 the 3 real-capability tests (T17 GPS fallback, T18 Web Crypto hash/verify, T19
 IndexedDB/localStorage persistence), the 3 PIN-check tests (T20–T22) for the
 shared `checkPin` function, and the 2 login tests (T23 correct password unlocks,
-T24 wrong password rejected) that reuse the stored PBKDF2 hash verification.
+T24 wrong password rejected) that reuse the stored PBKDF2 hash verification,
+plus the SOUND OFF test (T25) confirming the ringer silences back to `silent`.
 
 The harness lives at `test-harness.js`; run `node test-harness.js`.
 

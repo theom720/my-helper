@@ -376,6 +376,20 @@ const Device = {
     Database.save();
     return { ok: true, text: "Sound turned ON — ringer set to normal." };
   },
+  silencePhone() {
+    // SOUND OFF: set silent and stop any active ringtone. Guard: phone must be on.
+    const d = Database.state.device;
+    if (!d.poweredOn) {
+      return { ok: false, text: "Could not silence — the phone is powered OFF." };
+    }
+    d.soundProfile = "silent";
+    Database.save();
+    // stopRing() is defined in the browser UI block below; it's a no-op / undefined
+    // in Node (the harness only tests Device state, not Web Audio). Guard it here
+    // so this method works in both environments without errors.
+    if (typeof stopRing === "function") stopRing();
+    return { ok: true, text: "Silent mode on — ringer turned off." };
+  },
   lockMobile() {
     const d = Database.state.device;
     if (!d.poweredOn) {
@@ -423,6 +437,9 @@ function parseCommand(text) {
 
   if (upper === "SOUND ON" || upper.startsWith("SOUND ON ")) {
     return { password, command: "SOUND ON", arg: rest.slice(8).trim() };
+  }
+  if (upper === "SOUND OFF" || upper.startsWith("SOUND OFF ")) {
+    return { password, command: "SOUND OFF", arg: rest.slice(9).trim() };
   }
   const sp = rest.indexOf(" ");
   if (sp === -1) return { password, command: rest.toUpperCase(), arg: "" };
@@ -475,6 +492,9 @@ async function handleSMS(fromNumber, text) {
     case "SOUND ON":
       result = Device.modifySoundProfile();
       break;
+    case "SOUND OFF":
+      result = Device.silencePhone();
+      break;
     case "LOCK":
       result = Device.lockMobile();
       break;
@@ -486,7 +506,7 @@ async function handleSMS(fromNumber, text) {
       // request, so it counts and is logged, but nothing happened.
       bumpCap();
       logActivity(`Unknown command ignored: "${parsed.command}"`);
-      const msg = `Password accepted, but "${parsed.command}" is not a known command. Try LOCATE, SOUND ON, LOCK, or CONTACT <name>.`;
+      const msg = `Password accepted, but "${parsed.command}" is not a known command. Try LOCATE, SOUND ON, SOUND OFF, LOCK, or CONTACT <name>.`;
       logMessage(fromNumber, msg, "out");
       return { reply: msg, kind: "warn" };
     }
@@ -569,6 +589,38 @@ function renderDevice() {
   // PIN-unlock control only matters while locked. BUG FIX: the old code used
   // "#unlock-row", which doesn't exist; the real element id is "unlock-form".
   $("#unlock-form").style.display = d.locked ? "flex" : "none";
+
+  // --- Stateful quick-command chips ---
+  // SOUND chip: show the OPPOSITE action from current state so the label is
+  // always "what clicking Send will do".
+  const soundChip = $("#chip-sound");
+  if (soundChip) {
+    if (d.soundProfile === "silent") {
+      soundChip.textContent = "SOUND ON";
+      soundChip.dataset.cmd  = "SOUND ON";
+    } else {
+      soundChip.textContent = "SOUND OFF";
+      soundChip.dataset.cmd  = "SOUND OFF";
+    }
+  }
+
+  // LOCK chip: when unlocked show LOCK (normal fill-command behavior).
+  // When locked show UNLOCK with a tooltip; clicking it focuses the PIN pad
+  // instead of filling a command (no remote-unlock command exists by design).
+  const lockChip = $("#chip-lock");
+  if (lockChip) {
+    if (d.locked) {
+      lockChip.textContent          = "UNLOCK";
+      lockChip.dataset.cmd          = ""; // cleared so the click handler branches
+      lockChip.dataset.pinFocus     = "true";
+      lockChip.title                = "Unlock with the device PIN";
+    } else {
+      lockChip.textContent          = "LOCK";
+      lockChip.dataset.cmd          = "LOCK";
+      lockChip.dataset.pinFocus     = "";
+      lockChip.title                = "";
+    }
+  }
 
   // Keep the real ringtone in sync with the rendered state (ring iff the
   // ringing screen is showing). No-op outside the browser / when audio blocked.
@@ -688,11 +740,28 @@ function initConsole() {
     refreshAll();
   });
 
-  // Quick-fill command buttons
+  // Quick-fill command buttons.
+  // UNLOCK chip (chip-lock when device is locked) scrolls to and focuses the
+  // on-device PIN pad instead of filling a command — there is intentionally no
+  // remote-unlock command; unlocking is PIN-only.
   $$(".quick").forEach((b) =>
     b.addEventListener("click", () => {
-      $("#command").value = b.dataset.cmd;
-      $("#command").focus();
+      if (b.dataset.pinFocus === "true") {
+        // Switch to Recovery console tab so the phone mockup is visible, then
+        // scroll the PIN input into view and focus it.
+        const consoleTab = document.querySelector('[data-tab="panel-console"]');
+        if (consoleTab) consoleTab.click();
+        const pinInput = $("#pin-input");
+        if (pinInput) {
+          pinInput.scrollIntoView({ behavior: "smooth", block: "center" });
+          pinInput.focus();
+        }
+        return; // do NOT fill the command box
+      }
+      if (b.dataset.cmd) {
+        $("#command").value = b.dataset.cmd;
+        $("#command").focus();
+      }
     })
   );
 

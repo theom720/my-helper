@@ -13,7 +13,7 @@ My Helper is a browser-only lost-phone recovery app, implemented directly from a
 ## Highlights
 
 - **Owner login** — an unlock screen mapped to the UML *Login* use case, gating the app behind the owner password and reusing the same PBKDF2 verify as the SMS flow (no weaker check)
-- **SMS command flow** — LOCATE, SOUND ON, LOCK, and CONTACT commands, each gated by a per-command password
+- **SMS command flow** — LOCATE, SOUND ON, SOUND OFF, LOCK, and CONTACT commands, each gated by a per-command password
 - **Real browser tech** — Geolocation API, Web Crypto (PBKDF2 password hashing), IndexedDB, installable offline PWA (service worker + manifest), Web Audio ringtone, Vibration API
 - Functional **lock-screen PIN pad** with wrong-attempt handling
 - **Animated device preview** showing the phone UI
@@ -37,7 +37,7 @@ No build step required.
 
 ## Tech
 
-Vanilla HTML/CSS/JS · PWA (service worker + manifest) · Web Crypto · IndexedDB · Geolocation · Web Audio · Tested with a Node harness (23 checks) + headless-browser render pass
+Vanilla HTML/CSS/JS · PWA (service worker + manifest) · Web Crypto · IndexedDB · Geolocation · Web Audio · Tested with a Node harness (26 checks) + headless-browser render pass
 
 ## What I'd build next
 
