@@ -19,7 +19,10 @@
 "use strict";
 
 // Change this string whenever the app files change, to force a fresh cache.
-const CACHE = "my-helper-v3";
+// v4: added the public landing screen (lives inside the already-cached
+// index.html / css / js shell, so no new shell file is needed — just a bump
+// so existing clients pull the updated shell).
+const CACHE = "my-helper-v4";
 
 // The app shell: paths are relative so the worker scopes correctly under
 // /my-helper/ on GitHub Pages. "./" is the start URL (index.html).

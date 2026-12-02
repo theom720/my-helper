@@ -32,9 +32,78 @@
   <!-- Toast host (command results pop here) -->
   <div id="toasts" class="toast-host" aria-live="polite" aria-atomic="false"></div>
 
+  <!-- ============ PUBLIC LANDING ============
+       Shown FIRST on load (before the login gate). Purely presentational —
+       "Open the demo" reveals the existing #login-gate; it does not touch any
+       login/command logic. Same dark/amber tokens + .card/.btn components. -->
+  <section id="landing" class="landing" aria-label="My Helper overview">
+    <div class="landing-inner">
+      <!-- Brand header + honest demo badge -->
+      <div class="landing-brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 48 48" width="40" height="40" role="img" aria-label="My Helper logo">
+            <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2.5"/>
+            <circle cx="24" cy="24" r="5.5" fill="currentColor"/>
+            <path d="M24 4 L24 10 M24 38 L24 44 M4 24 L10 24 M38 24 L44 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <span class="landing-name">My Helper</span>
+        <span class="demo-badge" title="This is a demonstration build">Demo environment</span>
+      </div>
+
+      <!-- Hero -->
+      <div class="landing-hero">
+        <h2>Recover a lost phone with a text.</h2>
+        <p>Send one command from any other phone to locate it, ring it, lock it,
+           or pull a contact. No internet needed on the phone, just SMS.</p>
+        <div class="landing-cta">
+          <button id="landing-open" type="button" class="btn primary">Open the demo</button>
+          <!-- Reuses the SAME PWA install flow as the in-app button (initInstall). -->
+          <button id="landing-install" type="button" class="btn install-btn" hidden>Install app</button>
+        </div>
+      </div>
+
+      <!-- Four command feature cards -->
+      <div class="landing-features">
+        <div class="card feature-card">
+          <h3>Locate</h3>
+          <p>Get a live GPS fix, or the seeded last-known spot if the phone is off.</p>
+        </div>
+        <div class="card feature-card">
+          <h3>Sound on</h3>
+          <p>Make it ring at full volume even if you left it on silent.</p>
+        </div>
+        <div class="card feature-card">
+          <h3>Lock</h3>
+          <p>Lock the screen remotely; only the device PIN unlocks it again.</p>
+        </div>
+        <div class="card feature-card">
+          <h3>Contact</h3>
+          <p>Pull a contact's number back to you by name, right over SMS.</p>
+        </div>
+      </div>
+
+      <!-- How it works -->
+      <div class="card landing-how">
+        <h3>How it works</h3>
+        <ol class="steps">
+          <li><b>Set it up before you lose it.</b> Register the owner phone and a strong password.</li>
+          <li><b>Text a command with your password</b> from any other phone.</li>
+          <li><b>It replies</b> with the location, confirmation, or contact you asked for.</li>
+        </ol>
+        <p class="muted small landing-honest">
+          Honest note: SMS, GPS, and the server are <b>simulated</b> where a static
+          site requires it. The password hashing (PBKDF2), the IndexedDB storage,
+          and the offline PWA are <b>real</b>.
+        </p>
+      </div>
+    </div>
+  </section>
+
   <!-- Owner login gate: covers the app until the owner password unlocks it.
-       Reuses the real PBKDF2 verify (Validate.validateRequirement). -->
-  <div id="login-gate" class="login-gate">
+       Reuses the real PBKDF2 verify (Validate.validateRequirement).
+       Starts hidden now: the landing shows first, then reveals this. -->
+  <div id="login-gate" class="login-gate" hidden>
     <div class="card login-card">
       <span class="brand-mark" aria-hidden="true">
         <svg viewBox="0 0 48 48" width="48" height="48" role="img" aria-label="My Helper logo">
@@ -61,13 +130,14 @@
   <!-- Branded header -->
   <header class="masthead">
     <div class="brand">
-      <span class="brand-mark" aria-hidden="true">
+      <!-- Logo doubles as a "Home" control → clicking it returns to the landing. -->
+      <button id="home-btn" type="button" class="brand-mark brand-home" title="Back to home" aria-label="Back to home screen">
         <svg viewBox="0 0 48 48" width="40" height="40" role="img" aria-label="My Helper logo">
           <circle cx="24" cy="24" r="20" fill="none" stroke="currentColor" stroke-width="2.5"/>
           <circle cx="24" cy="24" r="5.5" fill="currentColor"/>
           <path d="M24 4 L24 10 M24 38 L24 44 M4 24 L10 24 M38 24 L44 24" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/>
         </svg>
-      </span>
+      </button>
       <div class="brand-text">
         <h1>My Helper</h1>
         <p class="tagline">Lost-phone recovery over SMS · no internet required</p>

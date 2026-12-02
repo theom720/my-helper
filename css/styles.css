@@ -592,3 +592,75 @@ code {
 .login-card .btn-row .btn { flex: 1; }
 #login-error { display: none; margin: 0; color: var(--red); font-size: .9rem; }
 #login-error.show { display: block; }
+
+/* ============ public landing / home screen ============
+   Reuses the existing tokens + .card/.btn/.demo-badge/.steps components.
+   Shown first on load; "Open the demo" hands off to #login-gate. */
+.landing {
+  position: fixed;
+  inset: 0;
+  z-index: 150;
+  overflow-y: auto;
+  min-height: 100vh;
+  display: flex;
+  justify-content: center;
+  padding: clamp(28px, 6vh, 64px) clamp(16px, 4vw, 46px);
+  background:
+    radial-gradient(1200px 600px at 50% -10%, rgba(255,176,32,.10), transparent 60%),
+    #0b0d11;
+}
+.landing[hidden] { display: none; }
+/* Lock background scroll while the landing overlay is showing. */
+html:has(.landing:not([hidden])) { overflow: hidden; }
+.landing-inner { width: 100%; max-width: 1040px; }
+
+/* brand header row */
+.landing-brand { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+.landing-name {
+  font-family: var(--display); font-weight: 700;
+  font-size: clamp(22px, 3.2vw, 30px); letter-spacing: -0.01em;
+}
+
+/* hero */
+.landing-hero { margin: clamp(28px, 6vh, 56px) 0; max-width: 680px; }
+.landing-hero h2 {
+  font-family: var(--display); font-weight: 700;
+  font-size: clamp(30px, 6vw, 52px); line-height: 1.04;
+  letter-spacing: -0.02em; margin: 0;
+}
+.landing-hero p {
+  color: var(--muted); font-size: clamp(15px, 2vw, 18px);
+  line-height: 1.6; margin: 18px 0 0;
+}
+.landing-cta { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 28px; align-items: center; }
+/* The primary CTA already has margin-top via .btn.primary; zero it in this row. */
+.landing-cta .btn.primary { margin-top: 0; }
+
+/* feature cards grid */
+.landing-features {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px;
+  margin-bottom: 22px;
+}
+.feature-card { margin-bottom: 0; padding: 20px; }
+.feature-card h3 { margin: 0 0 8px; }
+.feature-card p { color: var(--muted); font-size: 13.5px; margin: 0; line-height: 1.5; }
+
+/* how-it-works + honest note */
+.landing-how .steps li { margin: 9px 0; }
+.landing-honest { margin-top: 18px; }
+.landing-honest b { color: var(--ink); }
+
+/* logo-as-home control: strip default button chrome, keep the glow */
+.brand-home {
+  background: none; border: 0; padding: 0; cursor: pointer;
+}
+.brand-home:focus-visible { outline: 2px solid var(--amber); outline-offset: 3px; border-radius: 6px; }
+
+/* responsive: stack feature cards on tablet, single column on phones */
+@media (max-width: 760px) {
+  .landing-features { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 480px) {
+  .landing-features { grid-template-columns: 1fr; }
+  .landing-cta .btn { flex: 1 1 auto; }
+}
