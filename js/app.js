@@ -17,6 +17,7 @@ if (typeof document !== "undefined") {
   document.addEventListener("DOMContentLoaded", async () => {
     await Database.init(); // loads state + seeds pw hash + drops plaintext
     initTabs();
+    initGrid();            // animated gravity-well grid background
     initConsole();         // #sms-form submit + LOCATE map
     initDevice();          // PIN pad/unlock, quick chips, power toggle
     initSetup();
