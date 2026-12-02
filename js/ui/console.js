@@ -38,6 +38,38 @@ function renderMap(fix) {
   $("#map-kind").className = "map-kind " + (fix.live ? "live" : "seed");
 }
 
+/* ----- UML sequence checklist: light the steps the last command ran ----- */
+function lightSequence(cmd, reply, kind) {
+  const steps = document.querySelectorAll("#seq-steps li");
+  if (!steps.length) return;
+  const by = {};
+  steps.forEach((li) => {
+    li.classList.remove("on", "failed");
+    by[li.dataset.step] = li;
+  });
+  const on = (k) => by[k] && by[k].classList.add("on");
+
+  // Send + Read always happen.
+  on("send");
+  on("read");
+
+  // Wrong password → stop after Verify (marked failed). GENERIC_DENY is the
+  // generic wrong-password reply; fall back to its shape if the global is absent.
+  const denied = (typeof GENERIC_DENY !== "undefined" && reply === GENERIC_DENY) ||
+    (typeof GENERIC_DENY === "undefined" && kind === "warn" && /If the details are correct/.test(reply));
+  if (denied) {
+    on("verify");
+    by.verify && by.verify.classList.add("failed");
+    return; // nothing past Verify runs
+  }
+
+  // Password passed.
+  on("verify");
+  on("check");
+  // Only a fully successful command fulfils and returns details.
+  if (kind === "ok") { on("fulfil"); on("details"); }
+}
+
 /* ----- recovery console: send SMS ----- */
 function initConsole() {
   $("#sms-form").addEventListener("submit", async (e) => {
@@ -80,6 +112,7 @@ function initConsole() {
 
     toast(reply, kind);
     if (typeof notify === "function") notify(reply);  // also surface as a real OS notification if opted in
+    lightSequence(cmd, reply, kind);                  // light the UML sequence checklist
     refreshAll();
   });
 }

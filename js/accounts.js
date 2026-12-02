@@ -16,6 +16,10 @@
 
 const ACCOUNTS_KEY = "myHelperAccounts.v1";
 
+// Today's date key (YYYY-MM-DD). Reuses the shared todayKey() when present
+// (browser globals / Node harness publish it), falling back to a local ISO slice.
+const _today = () => (typeof todayKey === "function" ? todayKey() : new Date().toISOString().slice(0, 10));
+
 // A demo admin, shown openly (fake). Its password is hashed on first load and
 // the plaintext is never stored.
 const ADMIN_DEMO = {
@@ -40,7 +44,38 @@ const Accounts = {
         role: "admin",
         pw: await hashPassword(ADMIN_DEMO.password), // real PBKDF2 salted hash
         failedLog: [], createdAt: "seeded",
+        status: "active", dailyCount: { date: null, count: 0 },
       });
+      this._save();
+    }
+
+    // Backfill new fields onto any older stored accounts so the dashboard works.
+    for (const a of this.list) {
+      if (a.status == null) a.status = "active";
+      if (!a.dailyCount) a.dailyCount = { date: null, count: 0 };
+    }
+    this._save();
+
+    // First-run demo owners so the dashboard shows real-looking numbers.
+    // All obviously fake (example.com / 555 numbers / "Demo" names). Seeded once.
+    if (!this.list.some((a) => a.role === "owner")) {
+      const demoPw = await hashPassword("Demo@2026");
+      this.list.push(
+        {
+          id: "acc-demo-1", name: "Jordan Demo-Owner",
+          phone: "+1-813-555-0191", email: "jordan.demo@example.com", role: "owner",
+          pw: demoPw, failedLog: [{ at: new Date().toISOString(), note: "wrong password" }],
+          createdAt: new Date().toISOString(),
+          status: "active", dailyCount: { date: _today(), count: 3 },
+        },
+        {
+          id: "acc-demo-2", name: "Riley Demo-Owner",
+          phone: "+1-813-555-0192", email: "riley.demo@example.com", role: "owner",
+          pw: demoPw, failedLog: [],
+          createdAt: new Date().toISOString(),
+          status: "suspended", dailyCount: { date: _today(), count: 1 },
+        }
+      );
       this._save();
     }
     return this.list;
@@ -55,6 +90,10 @@ const Accounts = {
     return this.list.map((a) => ({
       id: a.id, name: a.name, phone: a.phone, email: a.email,
       role: a.role, failed: (a.failedLog || []).length,
+      status: a.status || "active",
+      registered: a.createdAt,
+      dailyCount: a.dailyCount || { date: null, count: 0 },
+      failedLog: (a.failedLog || []).slice(), // copy, never the live array
     }));
   },
 
@@ -72,6 +111,7 @@ const Accounts = {
       name, phone: phoneNumber, email, role,
       pw: await hashPassword(password),
       failedLog: [], createdAt: new Date().toISOString(),
+      status: "active", dailyCount: { date: null, count: 0 },
     };
     this.list.push(acc); this._save();
     return { ok: true, account: { id: acc.id, name, phone: phoneNumber, email, role } };
@@ -101,6 +141,44 @@ const Accounts = {
     this.list = this.list.filter((a) => a.id !== id);
     this._save();
     return { ok: this.list.length < before };
+  },
+
+  // Suspend or reactivate an account.
+  setStatus(id, status) {
+    if (status !== "active" && status !== "suspended") return { ok: false };
+    const acc = this.list.find((a) => a.id === id);
+    if (!acc) return { ok: false, reason: "no-account" };
+    acc.status = status;
+    this._save();
+    return { ok: true, status };
+  },
+
+  // Zero out an account's daily request count for today.
+  resetDailyLimit(id) {
+    const acc = this.list.find((a) => a.id === id);
+    if (!acc) return { ok: false, reason: "no-account" };
+    acc.dailyCount = { date: _today(), count: 0 };
+    this._save();
+    return { ok: true };
+  },
+
+  // Aggregate dashboard metrics. Privacy-safe: only counts and statuses,
+  // never message contents, locations, or device state.
+  stats() {
+    const today = _today();
+    let active = 0, suspended = 0, requestsToday = 0, failedToday = 0, atLimit = 0;
+    for (const a of this.list) {
+      if ((a.status || "active") === "suspended") suspended++; else active++;
+      const dc = a.dailyCount || { date: null, count: 0 };
+      if (dc.date === today) {
+        requestsToday += dc.count;
+        if (dc.count >= 3) atLimit++;
+      }
+      for (const f of a.failedLog || []) {
+        if (f.at && String(f.at).slice(0, 10) === today) failedToday++;
+      }
+    }
+    return { total: this.list.length, active, suspended, requestsToday, failedToday, atLimit };
   },
 
   // Admin-only recovery: verify the admin password, then reset an account's

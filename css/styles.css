@@ -683,3 +683,18 @@ html:has(.landing:not([hidden])) { overflow: hidden; }
   outline: none; border-color: var(--amber); box-shadow: 0 0 0 3px rgba(255,182,58,.16);
 }
 .field select { appearance: none; }
+
+/* ---- Account admin dashboard (added) ---- */
+.stat-row { display:grid; grid-template-columns:repeat(auto-fit,minmax(130px,1fr)); gap:12px; margin:14px 0; }
+.stat-card { text-align:center; }
+.stat-num { font-family:var(--mono); font-size:28px; color:var(--amber); display:block; line-height:1.1; }
+.accounts-table { display:block; overflow-x:auto; }
+.accounts-table .btn { padding:4px 8px; font-size:12px; }
+
+/* ---- UML sequence checklist (added) ---- */
+.seq-panel { margin-top:12px; }
+.seq-steps { list-style:none; counter-reset:seq; margin:8px 0 6px; padding:0; }
+.seq-steps li { counter-increment:seq; font-family:var(--mono); font-size:12px; color:var(--muted); padding:5px 10px; border-left:2px solid rgba(255,255,255,.12); margin:2px 0; border-radius:3px; transition:all .25s; opacity:.55; }
+.seq-steps li::before { content:counter(seq)". "; color:var(--amber-dim); }
+.seq-steps li.on { color:var(--amber); border-left-color:var(--amber); background:rgba(255,182,58,.08); opacity:1; }
+.seq-steps li.failed { color:var(--red); border-left-color:var(--red); background:rgba(255,80,80,.06); }

@@ -270,6 +270,20 @@
               <div class="map-meta"><span id="map-coords">—</span> · accuracy <span id="map-acc">—</span></div>
             </div>
           </div>
+
+          <!-- UML sequence checklist: lights up the steps the last command ran. -->
+          <div class="card seq-panel">
+            <h3>How My Helper handled it <span class="pill">UML sequence</span></h3>
+            <ol class="seq-steps" id="seq-steps">
+              <li data-step="send">Send SMS</li>
+              <li data-step="read">Read SMS</li>
+              <li data-step="verify">Verify password</li>
+              <li data-step="check">Check requirement</li>
+              <li data-step="fulfil">Fulfil requirement</li>
+              <li data-step="details">Send requested details</li>
+            </ol>
+            <p class="muted small">Lights up the steps the last command actually ran. A wrong password stops after Verify.</p>
+          </div>
         </div>
 
         <!-- RIGHT: target phone mockup -->
@@ -473,9 +487,27 @@
     <!-- ============ ACCOUNTS ============ -->
     <section id="panel-account" class="panel" role="tabpanel" aria-label="Accounts">
       <div class="card">
-        <h2>Accounts</h2>
-        <p class="muted small">Register an owner account before you lose your phone, and an admin can help recover one that gets locked out. Everything here is a labeled demo. No real accounts or personal data.</p>
+        <h2>Admin dashboard</h2>
+        <p class="muted small">Register an owner account before you lose your phone, and an admin can help recover one that gets locked out. Everything here is a labeled demo with fake data. No real accounts or personal information (PII).</p>
       </div>
+
+      <!-- Stat cards: aggregate metrics across all accounts. -->
+      <div class="stat-row">
+        <div class="card stat-card"><span class="stat-num" id="stat-total">0</span><span class="muted small">Total accounts</span></div>
+        <div class="card stat-card"><span class="stat-num" id="stat-active">0</span><span class="muted small">Active</span></div>
+        <div class="card stat-card"><span class="stat-num" id="stat-suspended">0</span><span class="muted small">Suspended</span></div>
+        <div class="card stat-card"><span class="stat-num" id="stat-requests">0</span><span class="muted small">Requests used today</span></div>
+        <div class="card stat-card"><span class="stat-num" id="stat-failed">0</span><span class="muted small">Failed attempts today</span></div>
+        <div class="card stat-card"><span class="stat-num" id="stat-atlimit">0</span><span class="muted small">Accounts at daily limit</span></div>
+      </div>
+
+      <!-- Accounts table (rendered by ui/accounts.js). -->
+      <div class="card">
+        <h3>All accounts</h3>
+        <div id="account-list"></div>
+        <p class="muted small">This dashboard uses only account details, request counts, and failed-attempt counts — never message contents, locations, or device state.</p>
+      </div>
+
       <div class="grid-2">
         <div class="card">
           <h3>Register</h3>
@@ -498,26 +530,22 @@
           </form>
         </div>
         <div class="card">
-          <h3>Accounts on this device</h3>
-          <div id="account-list"></div>
+          <h3>Admin recovery <span class="pill warn">admin only</span></h3>
+          <p class="muted small">Demo admin password: <code>Admin@2026</code>. Reset a locked-out owner's password.</p>
+          <form id="admin-form">
+            <label class="field">Admin password
+              <input id="admin-pw" type="password" value="Admin@2026" autocomplete="off" />
+            </label>
+            <label class="field">Account
+              <select id="admin-account"></select>
+            </label>
+            <label class="field">New password
+              <input id="admin-newpw" type="password" autocomplete="off" />
+            </label>
+            <p id="admin-msg" role="alert"></p>
+            <button id="admin-submit" type="submit" class="btn">Reset password</button>
+          </form>
         </div>
-      </div>
-      <div class="card">
-        <h3>Admin recovery <span class="pill warn">admin only</span></h3>
-        <p class="muted small">Demo admin password: <code>Admin@2026</code>. Reset a locked-out owner's password.</p>
-        <form id="admin-form">
-          <label class="field">Admin password
-            <input id="admin-pw" type="password" value="Admin@2026" autocomplete="off" />
-          </label>
-          <label class="field">Account
-            <select id="admin-account"></select>
-          </label>
-          <label class="field">New password
-            <input id="admin-newpw" type="password" autocomplete="off" />
-          </label>
-          <p id="admin-msg" role="alert"></p>
-          <button id="admin-submit" type="submit" class="btn">Reset password</button>
-        </form>
       </div>
     </section>
   </main>

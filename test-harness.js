@@ -308,6 +308,49 @@ const PW = "Helper@2026";
     JSON.stringify({ badAdmin: resetBad.ok, good: resetOk.ok, verifies: vAfter.ok }),
     resetBad.ok === false && resetOk.ok === true && vAfter.ok === true);
 
+  /* ---- NEW: admin dashboard layer (status / daily limit / stats) ---- */
+  const TODAY = (typeof todayKey === "function" ? todayKey() : new Date().toISOString().slice(0, 10));
+
+  // A clean owner to toggle without disturbing other accounts.
+  const st = await Accounts.register({ name: "Sticky Owner", phoneNumber: "+1-813-555-9001", email: "sticky@example.edu", password: "Sticky@2026" });
+  const sid = st.account.id;
+
+  // T30 — setStatus suspends.
+  const susp = Accounts.setStatus(sid, "suspended");
+  check("T30", "setStatus suspends an account", "ok:true + status suspended",
+    JSON.stringify({ ok: susp.ok, status: Accounts.all().find((a) => a.id === sid).status }),
+    susp.ok === true && Accounts.all().find((a) => a.id === sid).status === "suspended");
+
+  // T31 — setStatus reactivates.
+  const react = Accounts.setStatus(sid, "active");
+  check("T31", "setStatus reactivates an account", "status active",
+    JSON.stringify({ ok: react.ok, status: Accounts.all().find((a) => a.id === sid).status }),
+    react.ok === true && Accounts.all().find((a) => a.id === sid).status === "active");
+
+  // T32 — resetDailyLimit zeroes today's count.
+  Accounts.list.find((a) => a.id === sid).dailyCount = { date: TODAY, count: 3 };
+  const rd = Accounts.resetDailyLimit(sid);
+  check("T32", "resetDailyLimit zeroes the count", "ok:true + count 0",
+    JSON.stringify({ ok: rd.ok, count: Accounts.list.find((a) => a.id === sid).dailyCount.count }),
+    rd.ok === true && Accounts.list.find((a) => a.id === sid).dailyCount.count === 0);
+
+  // T33 — stats() counts today's requests + atLimit for a victim owner.
+  const victim = Accounts.list.find((a) => a.role === "owner");
+  victim.dailyCount = { date: null, count: 0 };
+  const before = Accounts.stats();
+  victim.dailyCount = { date: TODAY, count: 3 };
+  const after = Accounts.stats();
+  check("T33", "stats() counts today's requests + atLimit", "atLimit++ and requestsToday>=+3",
+    JSON.stringify({ atlimitDelta: after.atLimit - before.atLimit, reqDelta: after.requestsToday - before.requestsToday }),
+    after.atLimit >= before.atLimit + 1 && after.requestsToday >= before.requestsToday + 3);
+
+  // T34 — stats().failedToday counts a failed attempt logged today.
+  const f0 = Accounts.stats().failedToday;
+  Accounts.list.find((a) => a.role === "owner").failedLog.push({ at: new Date().toISOString(), note: "wrong password" });
+  const f1 = Accounts.stats().failedToday;
+  check("T34", "stats() counts today's failed attempts", "failedToday + 1",
+    JSON.stringify({ f0, f1 }), f1 === f0 + 1);
+
 
   console.log(`\n================  ${passed} / ${passed + failed} passed  ================`);
   if (failed) process.exit(1);
