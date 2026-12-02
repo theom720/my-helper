@@ -72,6 +72,9 @@ Object.assign(globalThis, {
   GENERIC_DENY: commands.GENERIC_DENY,
 });
 
+const accounts = require("./js/accounts.js");
+Object.assign(globalThis, { Accounts: accounts.Accounts, ADMIN_DEMO: accounts.ADMIN_DEMO });
+
 // Local bindings the checks below destructure directly.
 const {
   Database, Validate, Device, handleSMS,
@@ -275,6 +278,36 @@ const PW = "Helper@2026";
     "soundProfile=silent + reply contains 'Silent mode'",
     r.reply,
     contains(r.reply, "Silent mode") && d().soundProfile === "silent" && r.kind === "ok");
+
+  /* ---- NEW: multi-account layer (registration / roles / admin recovery) ---- */
+  await Accounts.init();
+  // T26 — registration rejects a weak/incomplete signup.
+  const regBad = await Accounts.register({ name: "", phoneNumber: "", email: "nope", password: "abc" });
+  check("T26", "register rejects weak/incomplete", "ok:false with errors",
+    JSON.stringify({ ok: regBad.ok, n: regBad.errors ? regBad.errors.length : 0 }),
+    regBad.ok === false && regBad.errors.length > 0);
+  // T27 — a valid registration is accepted and verifies against its PBKDF2 hash.
+  const uphone = "+1-813-555-7777";
+  const regOk = await Accounts.register({ name: "Pat Owner", phoneNumber: uphone, email: "pat@example.edu", password: "Strong@2026" });
+  const vgood = await Accounts.verify(uphone, "Strong@2026");
+  const vbad = await Accounts.verify(uphone, "Wrong@2026");
+  check("T27", "register accepts valid + verifies by hash", "reg ok, right true, wrong false, role owner",
+    JSON.stringify({ reg: regOk.ok, good: vgood.ok, role: vgood.role, bad: vbad.ok }),
+    regOk.ok === true && vgood.ok === true && vgood.role === "owner" && vbad.ok === false);
+  // T28 — a registered account can be deleted.
+  const delOk = Accounts.remove(regOk.account.id);
+  check("T28", "delete account removes it", "ok:true and gone",
+    JSON.stringify({ ok: delOk.ok, found: !!Accounts.find(uphone) }),
+    delOk.ok === true && !Accounts.find(uphone));
+  // T29 — admin recovery resets a password only with the right admin credential.
+  const reg2 = await Accounts.register({ name: "Dana Lee", phoneNumber: "+1-813-555-8888", email: "dana@example.edu", password: "Start@2026" });
+  const resetBad = await Accounts.adminReset("wrongadmin", reg2.account.id, "Fresh@2026");
+  const resetOk = await Accounts.adminReset(ADMIN_DEMO.password, reg2.account.id, "Fresh@2026");
+  const vAfter = await Accounts.verify("+1-813-555-8888", "Fresh@2026");
+  check("T29", "admin reset needs admin creds then resets", "bad blocked, good resets, verifies",
+    JSON.stringify({ badAdmin: resetBad.ok, good: resetOk.ok, verifies: vAfter.ok }),
+    resetBad.ok === false && resetOk.ok === true && vAfter.ok === true);
+
 
   console.log(`\n================  ${passed} / ${passed + failed} passed  ================`);
   if (failed) process.exit(1);

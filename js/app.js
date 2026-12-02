@@ -30,6 +30,8 @@ if (typeof document !== "undefined") {
     initNotifications();   // opt-in OS notifications
     initLiveClock();       // real ticking status-bar clock
     initVisibilityPause(); // stop the ring when the tab is hidden
+    await Accounts.init();   // isolated multi-account layer (register / roles / admin)
+    initAccounts();          // Account tab: register, list, admin recovery
     refreshAll();
   });
 }

@@ -664,3 +664,22 @@ html:has(.landing:not([hidden])) { overflow: hidden; }
   .landing-features { grid-template-columns: 1fr; }
   .landing-cta .btn { flex: 1 1 auto; }
 }
+
+/* ---- Accounts tab ---- */
+.field { display:block; margin:10px 0; font-size:.86rem; color:var(--muted,#9aa4b2); }
+.field input, .field select { display:block; width:100%; margin-top:4px; }
+.acct-row { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:10px 0; border-bottom:1px solid rgba(255,255,255,.06); }
+.acct-row:last-child { border-bottom:0; }
+#reg-errors:empty, #reg-hint:empty { display:none; }
+#admin-msg.good, .hint.good { color:var(--good,#3ddc84); }
+#admin-msg.bad, .hint.bad { color:var(--bad,#ff6b6b); }
+
+/* ---- Accounts tab: dark styling for password/email/select too ---- */
+.field input, .field select {
+  background: var(--panel-3); border: 1px solid var(--line); border-radius: var(--radius-sm);
+  color: var(--ink); font-family: var(--mono); font-size: 14px; padding: 11px 13px;
+}
+.field input:focus, .field select:focus {
+  outline: none; border-color: var(--amber); box-shadow: 0 0 0 3px rgba(255,182,58,.16);
+}
+.field select { appearance: none; }
