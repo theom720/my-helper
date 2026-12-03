@@ -83,7 +83,7 @@ function initAccounts() {
       ? `<table class="data accounts-table">
           <thead><tr>
             <th>Name</th><th>Email</th><th>Phone</th><th>Registered</th>
-            <th>Status</th><th>Requests today</th><th>Failed attempts</th><th>Actions</th>
+            <th>Status</th><th>Requests</th><th>Failed</th><th>Actions</th>
           </tr></thead>
           <tbody>${rows}</tbody>
         </table>`

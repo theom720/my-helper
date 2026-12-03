@@ -227,8 +227,8 @@ legend { color: var(--amber); font-family: var(--mono); font-size: 12px; padding
 .btn:active { transform: translateY(1px); }
 .btn:disabled { opacity: 0.55; cursor: progress; }
 .btn.primary {
-  background: linear-gradient(180deg, #ffc455, var(--amber));
-  color: #1a1206; border-color: var(--amber);
+  background: linear-gradient(180deg, #4ade80, var(--amber));
+  color: #052e16; border-color: var(--amber);
   font-weight: 700; margin-top: 20px;
   box-shadow: 0 6px 18px rgba(34, 197, 94, 0.22);
 }
@@ -383,7 +383,7 @@ legend { color: var(--amber); font-family: var(--mono); font-size: 12px; padding
 @keyframes bubble-in { from { opacity: 0; transform: translateY(6px) scale(.98); } to { opacity: 1; transform: none; } }
 .bubble.in {
   align-self: flex-end;
-  background: linear-gradient(180deg, #ffc455, var(--amber)); color: #1a1206;
+  background: linear-gradient(180deg, #4ade80, var(--amber)); color: #052e16;
   border-bottom-right-radius: 5px;
 }
 .bubble.out {
@@ -393,7 +393,7 @@ legend { color: var(--amber); font-family: var(--mono); font-size: 12px; padding
 }
 .bubble-text { word-break: break-word; }
 .bubble-meta { font-family: var(--mono); font-size: 10.5px; margin-top: 4px; opacity: 0.7; }
-.bubble.in .bubble-meta { color: #5a3f0a; }
+.bubble.in .bubble-meta { color: #14532d; }
 .thread-empty { color: var(--muted); font-style: italic; padding: 20px 4px; }
 
 /* ---- logs ---- */
@@ -529,7 +529,7 @@ code {
 .btn.sending::after {
   content: "Sending…"; position: absolute; inset: 0;
   display: flex; align-items: center; justify-content: center;
-  color: #1a1206; font-weight: 700;
+  color: #052e16; font-weight: 700;
 }
 
 /* Honor users who prefer reduced motion: calm the looping animations. */
@@ -724,7 +724,7 @@ body:has(.landing:not([hidden])) .foot { display: none; }
 /* ---- website pass: sticky nav bar + footer + rhythm ---- */
 .navbar {
   position: sticky; top: 0; z-index: 90;
-  background: rgba(11, 13, 17, 0.82);
+  background: rgba(11, 13, 17, 0.98);
   backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
   border-bottom: 1px solid var(--line);
 }
@@ -736,3 +736,7 @@ main { padding-top: 34px; }
 .foot-links { display: flex; gap: 20px; }
 .foot-links a { color: var(--amber); text-decoration: none; font-family: var(--display); font-size: 13px; letter-spacing: .01em; }
 .foot-links a:hover { text-decoration: underline; }
+
+/* ---- account table: shrink to fit so action buttons don't clip ---- */
+.accounts-table th, .accounts-table td { padding: 8px 9px; font-size: 12.5px; }
+.accounts-table td:last-child { min-width: 126px; }
