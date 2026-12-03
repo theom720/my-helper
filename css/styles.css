@@ -364,7 +364,7 @@ legend { color: var(--amber); font-family: var(--mono); font-size: 12px; padding
 .val.bad { color: var(--red); }
 
 /* ---- history layout: chat thread + logs ---- */
-.grid-history { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 22px; align-items: start; }
+.grid-history { display: grid; grid-template-columns: 1.1fr 0.9fr; gap: 22px; align-items: stretch; }
 .logs-col { display: flex; flex-direction: column; }
 .logs-col .card { margin-bottom: 22px; }
 .logs-col .card:last-child { margin-bottom: 0; }
@@ -740,3 +740,8 @@ main { padding-top: 34px; }
 .login-card .demo-badge { border-radius: var(--radius-sm); }
 /* Remove the password-strength bar under the setup password field. */
 #pw-bar { display: none; }
+
+/* history: SMS card fills the stretched column so columns stay balanced */
+.chat-card { display: flex; flex-direction: column; }
+.chat-card .chat-thread { flex: 1 1 auto; }
+.chat-card .thread-empty { margin: auto 4px; padding: 0; text-align: center; }
