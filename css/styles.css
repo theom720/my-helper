@@ -713,3 +713,10 @@ html:has(.landing:not([hidden])) { overflow: hidden; }
 body:has(.landing:not([hidden])) .masthead,
 body:has(.landing:not([hidden])) main,
 body:has(.landing:not([hidden])) .foot { display: none; }
+
+/* ---- breathing room fixes ---- */
+/* separate the history grid from the privacy card below it */
+.grid-history { margin-bottom: 22px; }
+/* stack the account action buttons with room instead of smooshed together */
+.accounts-table td:last-child .btn { display: block; width: 100%; margin: 0 0 6px; text-align: center; }
+.accounts-table td:last-child .btn:last-child { margin-bottom: 0; }
