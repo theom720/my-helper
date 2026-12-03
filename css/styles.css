@@ -571,7 +571,7 @@ code {
   justify-content: center;
   padding: 24px;
   background:
-    radial-gradient(1200px 600px at 50% -10%, rgba(255,176,32,.10), transparent 60%),
+    radial-gradient(1200px 600px at 50% -10%, rgba(34,197,94,.08), transparent 60%),
     rgba(11, 13, 17, .92);
 }
 .login-gate[hidden] { display: none; }
@@ -606,8 +606,8 @@ code {
   justify-content: center;
   padding: clamp(28px, 6vh, 64px) clamp(16px, 4vw, 46px);
   background:
-    radial-gradient(1200px 600px at 50% -10%, rgba(255,176,32,.10), transparent 60%),
-    #0b0d11;
+    radial-gradient(1200px 600px at 50% -10%, rgba(34,197,94,.08), transparent 60%),
+    rgba(11, 13, 17, 0.74);
 }
 .landing[hidden] { display: none; }
 /* Lock background scroll while the landing overlay is showing. */
@@ -708,3 +708,8 @@ html:has(.landing:not([hidden])) { overflow: hidden; }
 /* ---- gravity-well grid background ---- */
 #grid-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
 .masthead, main, .foot { position: relative; z-index: 1; }
+
+/* Landing is translucent now — hide the app behind it so only the grid shows. */
+body:has(.landing:not([hidden])) .masthead,
+body:has(.landing:not([hidden])) main,
+body:has(.landing:not([hidden])) .foot { display: none; }

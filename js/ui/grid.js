@@ -18,7 +18,7 @@ function initGrid() {
     matchMedia("(prefers-reduced-motion: reduce)").matches;
 
   const GAP = 44;            // grid spacing in CSS px
-  const LINE = "rgba(34,197,94,0.085)";
+  const LINE = "rgba(34,197,94,0.2)";
   let w = 0, h = 0, dpr = 1;
 
   // The "well" eases toward the cursor; when idle it drifts on a slow path.
@@ -54,7 +54,7 @@ function initGrid() {
 
   function drawStatic() {
     ctx.clearRect(0, 0, w, h);
-    ctx.strokeStyle = "rgba(34,197,94,0.06)";
+    ctx.strokeStyle = "rgba(34,197,94,0.14)";
     ctx.lineWidth = 1;
     for (let y = 0; y <= h; y += GAP) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
     for (let x = 0; x <= w; x += GAP) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
@@ -74,7 +74,7 @@ function initGrid() {
     well.y += (well.ty - well.y) * 0.08;
 
     const pulse = 1 + 0.22 * Math.sin(t * 0.0035);
-    const strength = 0.4 * pulse;        // how hard the grid bends
+    const strength = 0.46 * pulse;        // how hard the grid bends
     const R = 200, R2 = R * R;           // reach of the well
 
     ctx.clearRect(0, 0, w, h);
@@ -96,7 +96,7 @@ function initGrid() {
     // Pulsing glow right behind the cursor.
     const gr = 72 + 26 * (0.5 + 0.5 * Math.sin(t * 0.0035));
     const g = ctx.createRadialGradient(well.x, well.y, 0, well.x, well.y, gr);
-    g.addColorStop(0, "rgba(34,197,94,0.16)");
+    g.addColorStop(0, "rgba(34,197,94,0.28)");
     g.addColorStop(1, "rgba(34,197,94,0)");
     ctx.fillStyle = g;
     ctx.beginPath(); ctx.arc(well.x, well.y, gr, 0, Math.PI * 2); ctx.fill();
