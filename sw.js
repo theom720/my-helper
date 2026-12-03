@@ -21,7 +21,7 @@
 // Change this string whenever the app files change, to force a fresh cache.
 // v5: split the monolith js/app.js into storage/models/commands + ui/* modules,
 // so the shell now lists every js file that index.html loads.
-const CACHE = "my-helper-v14";
+const CACHE = "my-helper-v15";
 
 // The app shell: paths are relative so the worker scopes correctly under
 // /my-helper/ on GitHub Pages. "./" is the start URL (index.html).

@@ -721,15 +721,7 @@ body:has(.landing:not([hidden])) .foot { display: none; }
 .accounts-table td:last-child .btn { display: block; width: 100%; margin: 0 0 6px; text-align: center; }
 .accounts-table td:last-child .btn:last-child { margin-bottom: 0; }
 
-/* ---- website pass: sticky nav bar + footer + rhythm ---- */
-.navbar {
-  position: sticky; top: 0; z-index: 90;
-  background: rgba(11, 13, 17, 0.98);
-  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  border-bottom: 1px solid var(--line);
-}
-.tabs { max-width: 1220px; margin: 0 auto; margin-top: 0; padding: 0 clamp(16px, 4vw, 46px); border-bottom: 0; }
-body:has(.landing:not([hidden])) .navbar { display: none; }
+/* ---- footer + card rhythm ---- */
 .panel > .card + .card { margin-top: 22px; }
 main { padding-top: 34px; }
 .foot { padding: 30px 20px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
@@ -740,3 +732,11 @@ main { padding-top: 34px; }
 /* ---- account table: shrink to fit so action buttons don't clip ---- */
 .accounts-table th, .accounts-table td { padding: 8px 9px; font-size: 12.5px; }
 .accounts-table td:last-child { min-width: 126px; }
+
+/* ---- login + setup tidy ---- */
+/* Unlock was pushed down by the primary margin; align it with Enter demo. */
+.login-card .btn-row .btn.primary { margin-top: 0; }
+/* Unify the login badge to the same rectangle as the input + buttons. */
+.login-card .demo-badge { border-radius: var(--radius-sm); }
+/* Remove the password-strength bar under the setup password field. */
+#pw-bar { display: none; }
