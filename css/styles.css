@@ -720,3 +720,19 @@ body:has(.landing:not([hidden])) .foot { display: none; }
 /* stack the account action buttons with room instead of smooshed together */
 .accounts-table td:last-child .btn { display: block; width: 100%; margin: 0 0 6px; text-align: center; }
 .accounts-table td:last-child .btn:last-child { margin-bottom: 0; }
+
+/* ---- website pass: sticky nav bar + footer + rhythm ---- */
+.navbar {
+  position: sticky; top: 0; z-index: 90;
+  background: rgba(11, 13, 17, 0.82);
+  backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.tabs { max-width: 1220px; margin: 0 auto; margin-top: 0; padding: 0 clamp(16px, 4vw, 46px); border-bottom: 0; }
+body:has(.landing:not([hidden])) .navbar { display: none; }
+.panel > .card + .card { margin-top: 22px; }
+main { padding-top: 34px; }
+.foot { padding: 30px 20px; display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.foot-links { display: flex; gap: 20px; }
+.foot-links a { color: var(--amber); text-decoration: none; font-family: var(--display); font-size: 13px; letter-spacing: .01em; }
+.foot-links a:hover { text-decoration: underline; }
