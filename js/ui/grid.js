@@ -17,7 +17,7 @@ function initGrid() {
   const reduce = typeof matchMedia === "function" &&
     matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  const GAP = 44;            // grid spacing in CSS px
+  const GAP = 22;            // grid spacing in CSS px
   const LINE = "rgba(34,197,94,0.2)";
   let w = 0, h = 0, dpr = 1;
 
@@ -94,14 +94,6 @@ function initGrid() {
       for (let j = -PAD; j <= ny + PAD; j++) { warp(i * GAP, j * GAP, strength, R2, p); j === -PAD ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); }
       ctx.stroke();
     }
-
-    // Pulsing glow right behind the cursor.
-    const gr = 72 + 26 * (0.5 + 0.5 * Math.sin(t * 0.0035));
-    const g = ctx.createRadialGradient(well.x, well.y, 0, well.x, well.y, gr);
-    g.addColorStop(0, "rgba(34,197,94,0.28)");
-    g.addColorStop(1, "rgba(34,197,94,0)");
-    ctx.fillStyle = g;
-    ctx.beginPath(); ctx.arc(well.x, well.y, gr, 0, Math.PI * 2); ctx.fill();
 
     requestAnimationFrame(frame);
   }
