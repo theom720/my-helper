@@ -81,15 +81,17 @@ function initGrid() {
     ctx.lineWidth = 1;
     ctx.strokeStyle = LINE;
 
+    // PAD extra cells beyond every edge so the warp never pulls the grid off a corner.
+    const PAD = 4;
     const nx = Math.ceil(w / GAP) + 1, ny = Math.ceil(h / GAP) + 1;
-    for (let j = 0; j <= ny; j++) {        // horizontal lines
+    for (let j = -PAD; j <= ny + PAD; j++) {        // horizontal lines
       ctx.beginPath();
-      for (let i = 0; i <= nx; i++) { warp(i * GAP, j * GAP, strength, R2, p); i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+      for (let i = -PAD; i <= nx + PAD; i++) { warp(i * GAP, j * GAP, strength, R2, p); i === -PAD ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); }
       ctx.stroke();
     }
-    for (let i = 0; i <= nx; i++) {         // vertical lines
+    for (let i = -PAD; i <= nx + PAD; i++) {         // vertical lines
       ctx.beginPath();
-      for (let j = 0; j <= ny; j++) { warp(i * GAP, j * GAP, strength, R2, p); j ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1]); }
+      for (let j = -PAD; j <= ny + PAD; j++) { warp(i * GAP, j * GAP, strength, R2, p); j === -PAD ? ctx.moveTo(p[0], p[1]) : ctx.lineTo(p[0], p[1]); }
       ctx.stroke();
     }
 
