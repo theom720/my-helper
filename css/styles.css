@@ -745,3 +745,6 @@ main { padding-top: 34px; }
 .chat-card { display: flex; flex-direction: column; height: 100%; min-height: 0; }
 .chat-card .chat-thread { flex: 1 1 auto; }
 .chat-card .thread-empty { margin: auto 4px; padding: 0; text-align: center; }
+
+/* remove the footer divider line */
+.foot { border-top: 0; }
